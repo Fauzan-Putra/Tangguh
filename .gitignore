@@ -1,0 +1,37 @@
+# Rahasia dan material kunci (jangan pernah di-commit)
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+secrets/
+tls/
+.env
+.env.*
+!.env.example
+!compose/versions.env
+
+# Cadangan dan arsip image
+*.tar
+*.tar.gz
+*.sql.gz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Hasil uji lokal (bukti resmi disimpan di evidence/ dengan nama inventory-*.txt)
+*.log
+tmp/
+
+# Keluaran review AI atau catatan lokal (bukan bagian dokumentasi)
+docs/.review/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

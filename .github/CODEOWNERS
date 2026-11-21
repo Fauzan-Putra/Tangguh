@@ -1,0 +1,24 @@
+# Isi setelah role di-assign (M0, OQ-5). Ganti @role-a, @role-b, @role-c dengan username GitHub.
+# Pemetaan lengkap ada di CONTRIBUTING.md §4.1. Baris yang dikomentari belum aktif.
+#
+# docs/PRD-tangguh.md                    @role-a
+# docs/architecture.md                   @role-a
+# docs/work-breakdown.md                 @role-a
+# docs/adr/                              @role-a
+# docs/contracts/                        @role-a @role-b @role-c
+# CONTRIBUTING.md                        @role-a
+# AGENTS.md                              @role-a
+# .github/                               @role-a
+# compose/network/                       @role-a
+# compose/stubs/                         @role-a
+# configs/network/                       @role-a
+# tools/stubs/                           @role-a
+# tests/                                 @role-a
+# compose/versions.env                   @role-b
+# scripts/                               @role-b
+# configs/platform/                      @role-b
+# tools/inventory.sh                     @role-b
+# compose/data-web/                      @role-c
+# docker/web/                            @role-c
+# configs/data-web/                      @role-c
+# app/                                   @role-c
