@@ -1,0 +1,62 @@
+# Role A stack: dns (Bind9) and haproxy (Service Contract A.1, A.2, A.6).
+#
+#   docker compose -p tangguh-network \
+#     --env-file compose/versions.env --env-file compose/network/site.env \
+#     -f compose/network/compose.yaml up -d
+#
+# HTTPS (F-2.7) is an opt-in override: add `-f compose/network/compose.tls.yaml`.
+name: tangguh-network
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  dns:
+    image: ${BIND9_IMAGE:?set BIND9_IMAGE (compose/versions.env)}
+    container_name: dns
+    hostname: ns1
+    # The image entrypoint is `named -u bind`; -g keeps named in the foreground and logs to stderr.
+    command: ["-g", "-c", "/etc/bind/named.conf"]
+    restart: unless-stopped
+    ports:
+      # Bound to SRV_IP only, so it does not clash with systemd-resolved on 127.0.0.53 (R-3).
+      - "${SRV_IP:?set SRV_IP (compose/network/site.env)}:53:53/udp"
+      - "${SRV_IP}:53:53/tcp"
+    volumes:
+      # ",z" relabels for SELinux hosts (e.g. Fedora laptops); it is ignored where SELinux is off.
+      - ../../configs/network/bind:/etc/bind:ro,z
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging: *default-logging
+
+  haproxy:
+    image: ${HAPROXY_IMAGE:?set HAPROXY_IMAGE (compose/versions.env)}
+    container_name: haproxy
+    restart: unless-stopped
+    ports:
+      - "${SRV_IP}:80:80"
+      - "${SRV_IP}:8404:8404"
+    env_file:
+      # Provides STATS_PASSWORD_HASH (Service Contract A.6, A.8). Never commit this file.
+      - ${TANGGUH_SECRETS_DIR:-/etc/tangguh/secrets}/stats.env
+    environment:
+      BACKEND1_WEIGHT: ${BACKEND1_WEIGHT:-1}
+      BACKEND2_WEIGHT: ${BACKEND2_WEIGHT:-1}
+    volumes:
+      - ../../configs/network/haproxy:/usr/local/etc/haproxy:ro,z
+    tmpfs:
+      - /var/lib/haproxy:uid=99,gid=99,mode=0700
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging: *default-logging
+    networks: [tangguh_front]
+
+networks:
+  tangguh_front:
+    external: true
+    name: tangguh_front
