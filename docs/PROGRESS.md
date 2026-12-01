@@ -40,6 +40,7 @@ Aturan:
 - [Role A] WB-A7: runbook [dns.md](runbooks/dns.md), [haproxy.md](runbooks/haproxy.md), [demo.md](runbooks/demo.md); [diagrams.md](diagrams.md); kerangka laporan dan draf [bab Role A](report/bab-role-a.md).
 - [Role A] UG-A (lokal, OQ-8) lulus. Bukti: [evidence/ug-a-local-20261201/](../evidence/ug-a-local-20261201/summary.txt). Failover: 100% HTTP 200, DOWN 5,8 s, UP 1,6 s; deteksi 5 percobaan maks 5,8 s.
 - [Role A] WB-A1 (sebagian): `SRV_IP` diisi `10.33.109.83` (VPS kampus) di Service Contract A.1, `compose/network/site.env`, dan zona DNS.
+- [Role A] Repository dijadikan **public**; branch protection `main` aktif (PR wajib, 1 approval, `ci-ok`, code owner review, berlaku untuk admin, tanpa force push), hanya squash merge, secret scanning dan push protection aktif ([CONTRIBUTING §11](../CONTRIBUTING.md#11-pengaturan-repository-sekali-oleh-pemilik-repository)).
 
 **Keputusan + alasan**
 - Stub memakai image HAProxy yang sudah di-pin, bukan `dummy_backend.py` — tidak perlu image Python tambahan di `compose/versions.env` (milik Role B).
@@ -47,6 +48,7 @@ Aturan:
 - `hold nx 30s` di resolver HAProxy — dengan hold pendek, container yang berhenti tampil `MAINT (resolution)` dan health check tidak lagi menentukan status; IP baru tetap dipakai dalam 1 s.
 - HTTPS sebagai override Compose dan blok `.if defined(TANGGUH_TLS)` — port 443 hanya dipublikasikan setelah F-2.7 aktif (BR-7).
 - `SUBNET` sementara `10.33.109.0/24` — prefiks jaringan kampus belum dikonfirmasi.
+- Repository public — branch protection tidak tersedia untuk repository private di akun gratis. Gitleaks pada seluruh riwayat bersih; IP VPS kampus (privat) ikut terlihat publik.
 
 **Blocker**
 - `compose/versions.env` belum ada — Role B — image yang dipakai uji lokal: `internetsystemsconsortium/bind9:9.20`, `haproxy:3.2.28-trixie` (usulan). Sampai berkas ini ada, cek berbasis image di CI dilewati.
