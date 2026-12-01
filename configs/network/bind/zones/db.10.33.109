@@ -1,0 +1,13 @@
+; Reverse zone for SUBNET 10.33.109.0/24 (F-1.2).
+; Bump the serial (YYYYMMDDNN) on every change.
+$TTL 300
+@       IN  SOA ns1.tangguh.internal. hostmaster.tangguh.internal. (
+                2026120101  ; serial
+                3600        ; refresh
+                600         ; retry
+                604800      ; expire
+                300 )       ; negative caching TTL
+        IN  NS  ns1.tangguh.internal.
+
+; SRV_IP 10.33.109.83
+83      IN  PTR ns1.tangguh.internal.
