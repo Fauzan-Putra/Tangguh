@@ -1,0 +1,16 @@
+HTTP/1.1 503 Service Unavailable
+Cache-Control: no-cache
+Connection: close
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Tangguh - Layanan sedang dalam pemeliharaan</title>
+</head>
+<body style="font-family: sans-serif; max-width: 40em; margin: 4em auto; text-align: center;">
+<h1>Layanan sedang dalam pemeliharaan</h1>
+<p>Semua server web sedang tidak tersedia. Silakan coba lagi beberapa saat lagi.</p>
+</body>
+</html>
