@@ -30,6 +30,37 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-01 (Selasa)
+
+**Selesai**
+- [Role A] WB-A2: stub `backend1`/`backend2` (`compose/stubs/compose.stub.yaml`, `tools/stubs/dummy-backend.cfg`), tanpa port host.
+- [Role A] WB-A3 + WB-A8: Bind9 `dns` dengan zona `tangguh.internal`, zona reverse `109.33.10.in-addr.arpa`, rekursi hanya untuk `SUBNET`, `forwarders.conf` (diisi DNS kampus di M0). AC-1.1.1–AC-1.1.4, AC-1.2.1, AC-1.3.2 lulus di Docker lokal; AC-1.3.1 lulus untuk logika konfigurasi (container uji dengan ACL uji).
+- [Role A] WB-A4 + WB-A9: HAProxy round-robin, health check `/health`, `redispatch`, `forwardfor`, resolver Docker `init-addr none`, statistik ber-autentikasi, halaman 503 kustom, bobot lewat env/runtime API, override HTTPS `compose.tls.yaml` + skrip sertifikat. AC-2.1.x, AC-2.2.1–AC-2.2.4, AC-2.3.x, AC-2.4.1, AC-2.5.1, AC-2.6.x lulus terhadap stub.
+- [Role A] WB-A5 + WB-A6: `tests/smoke-test.sh`, `dns-test.sh`, `failover-test.sh`, `recreate-test.sh`, `distribution-test.sh`, `load-test.sh`, `tls-test.sh`, `config-test.sh` (dipakai CI). shellcheck v0.11.0 bersih.
+- [Role A] WB-A7: runbook [dns.md](runbooks/dns.md), [haproxy.md](runbooks/haproxy.md), [demo.md](runbooks/demo.md); [diagrams.md](diagrams.md); kerangka laporan dan draf [bab Role A](report/bab-role-a.md).
+- [Role A] UG-A (lokal, OQ-8) lulus. Bukti: [evidence/ug-a-local-20261201/](../evidence/ug-a-local-20261201/summary.txt). Failover: 100% HTTP 200, DOWN 5,8 s, UP 1,6 s; deteksi 5 percobaan maks 5,8 s.
+- [Role A] WB-A1 (sebagian): `SRV_IP` diisi `10.33.109.83` (VPS kampus) di Service Contract A.1, `compose/network/site.env`, dan zona DNS.
+
+**Keputusan + alasan**
+- Stub memakai image HAProxy yang sudah di-pin, bukan `dummy_backend.py` — tidak perlu image Python tambahan di `compose/versions.env` (milik Role B).
+- `fastinter 1s`, `downinter 1s`, `timeout connect 1s` — dengan nilai lama deteksi DOWN terukur ±11 s, melewati target 10 s.
+- `hold nx 30s` di resolver HAProxy — dengan hold pendek, container yang berhenti tampil `MAINT (resolution)` dan health check tidak lagi menentukan status; IP baru tetap dipakai dalam 1 s.
+- HTTPS sebagai override Compose dan blok `.if defined(TANGGUH_TLS)` — port 443 hanya dipublikasikan setelah F-2.7 aktif (BR-7).
+- `SUBNET` sementara `10.33.109.0/24` — prefiks jaringan kampus belum dikonfirmasi.
+
+**Blocker**
+- `compose/versions.env` belum ada — Role B — image yang dipakai uji lokal: `internetsystemsconsortium/bind9:9.20`, `haproxy:3.2.28-trixie` (usulan). Sampai berkas ini ada, cek berbasis image di CI dilewati.
+- Prefiks jaringan kampus, subnet klien lain (mis. Wi-Fi), `CLIENT_IP`, dan DNS upstream kampus belum diketahui — tim/pemilik VPS — dibutuhkan untuk `SUBNET` (A.1, `acl.conf`, `DOCKER-USER`) dan `forwarders.conf`.
+- Service Contract 1.3-rc (A.1, A.5 field form `name`/`message` dan format log, A.6, A.8 izin berkas TLS) — Role B dan C — perlu persetujuan sebelum tag `contracts-v1.0`.
+- `docs/runbooks/bootstrap-host.md` (Role B) masih memakai contoh `192.168.10.x` dan netplan; VPS kampus kemungkinan sudah punya IP tetap — Role B.
+- Tag `prd-v1.0`/`contracts-v1.0`, status ADR `Accepted`, CODEOWNERS — tim — menunggu OQ-1 sampai OQ-5 dan pembagian role.
+
+**Berikutnya**
+- [Role A] Jalankan UG-A di VPS setelah bootstrap (WB-B1): `tests/config-test.sh`, stub, `tests/smoke-test.sh --mode stub`, `tests/failover-test.sh`.
+- [Role A] IG-1 dan IG-3 bersama Role C; IG-5 dalam jendela uji global.
+
+---
+
 ## 2026-11-20 (Jumat)
 
 **Selesai**
