@@ -1,7 +1,45 @@
-# Tangguh Data & Web stack (Role C).
-# Contract reference: docs/contracts/service-contract.md (A.1, A.4, A.8).
-# Run from repository root:
-#   docker compose --env-file compose/versions.env -p tangguh-data-web -f compose/data-web/compose.yaml up -d
+# Tangguh Data & Web stack (Role C) — integrated contract definition (IG-3+).
+# Contract reference: docs/contracts/service-contract.md (A.1, A.3, A.4, A.5, A.8, A.9).
+#
+# Usage from repository root:
+#   M1 (dev + bind): docker compose --env-file compose/versions.env -p tangguh-data-web -f compose/data-web/compose.yaml -f compose/data-web/compose.dev.yaml -f compose/data-web/compose.bind.yaml up -d
+#   IG-2 (dev + NFS): docker compose --env-file compose/versions.env -p tangguh-data-web -f compose/data-web/compose.yaml -f compose/data-web/compose.dev.yaml up -d
+#   IG-3+ (final):    docker compose --env-file compose/versions.env -p tangguh-data-web -f compose/data-web/compose.yaml up -d
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-env: &backend-env
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: tangguh
+  DB_USER: tangguh_app
+  DB_PASS_FILE: /run/secrets/db_password
+
+x-backend-common: &backend-common
+  image: tangguh-web:${WEB_IMAGE_TAG:-0.1.0}
+  build:
+    context: ../..
+    dockerfile: docker/web/Dockerfile
+    args:
+      PHP_APACHE_IMAGE: ${PHP_APACHE_IMAGE}
+  restart: unless-stopped
+  depends_on:
+    - db
+  secrets:
+    - db_password
+  volumes:
+    - type: volume
+      source: web_content
+      target: /var/www/lab
+      read_only: true
+  networks:
+    tangguh_front: {}
+    tangguh_data: {}
+  logging: *default-logging
 
 services:
   db:
@@ -26,14 +64,31 @@ services:
       - ../../configs/data-web/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
       - ../../configs/data-web/postgres/init:/docker-entrypoint-initdb.d:ro
     networks:
-      - tangguh_data
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+      tangguh_data: {}
+    logging: *default-logging
+
+  backend1:
+    <<: *backend-common
+    container_name: backend1
+    environment:
+      <<: *backend-env
+      BACKEND_NAME: backend-1
+    ports:
+      - "127.0.0.1:8081:80"
+
+  backend2:
+    <<: *backend-common
+    container_name: backend2
+    environment:
+      <<: *backend-env
+      BACKEND_NAME: backend-2
+    ports:
+      - "127.0.0.1:8082:80"
 
 networks:
+  tangguh_front:
+    name: tangguh_front
+    external: true
   tangguh_data:
     name: tangguh_data
     external: true
@@ -42,6 +97,13 @@ volumes:
   pgdata:
     name: pgdata
     external: true
+  web_content:
+    name: web_content
+    driver: local
+    driver_opts:
+      type: nfs
+      o: "addr=${SRV_IP:-192.168.10.10},nfsvers=4,ro,hard,actimeo=1"
+      device: ":/srv/web"
 
 secrets:
   db_admin_password:

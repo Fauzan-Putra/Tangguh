@@ -34,17 +34,20 @@ Aturan:
 
 **Selesai**
 - [Role C] WB-C3 (branch `feat/postgres-db-setup`): membuat `configs/data-web/postgres/pg_hba.conf`, skrip init (`01-create-app-user.sh`, `02-schema-and-grants.sql`), definisi service `db` di `compose/data-web/compose.yaml`, dan `compose/data-web/README.md`.
+- [Role C] WB-C4 (branch `feat/backend-compose-dev-bind`): melengkapi `compose/data-web/compose.yaml` dengan service `backend1`/`backend2`, jaringan `tangguh_front`, dan volume NFS `web_content`, serta menambahkan override `compose.dev.yaml` dan `compose.bind.yaml`.
 
 **Keputusan + alasan**
 - Skrip `01-create-app-user.sh` memakai `psql --set` + `format(... %L)` + `\gexec` dengan `SET password_encryption = 'scram-sha-256'` — aman terhadap karakter khusus pada password secret dan menjamin autentikasi `scram-sha-256` sesuai AC-4.2.3.
 - Skrip `02-schema-and-grants.sql` mencabut hak `PUBLIC` pada schema `public` dan tabel `guestbook` lalu hanya memberi `USAGE` schema, `SELECT`/`INSERT` tabel, dan `USAGE` sequence ke `tangguh_app` — memenuhi prinsip least privilege (AC-4.1.2) lintas versi PostgreSQL.
 - `compose/data-web/compose.yaml` memetakan volume `pgdata` ke `/var/lib/postgresql/data` dengan asumsi `POSTGRES_IMAGE` di `compose/versions.env` memakai rilis PostgreSQL LTS (14–17); perlu disesuaikan bila Role B memilih versi mayor berbeda.
+- `compose.dev.yaml` memakai sintaks mapping jaringan dengan `tangguh_front: !reset null` dan `compose.bind.yaml` memakai `volumes: !override` + `web_content: !reset null` — memastikan mode `-dev` tidak bergabung ke `tangguh_front` dan mode M1 tidak membuat volume NFS yang belum aktif ([ADR-0007](adr/0007-parallel-work-stubs-dev-mode.md)); perilaku tag `!reset`/`!override` diverifikasi di Docker Compose v2 saat UG-C.
+- Opsi `addr=` pada volume NFS `web_content` memakai `${SRV_IP:-192.168.10.10}` dan tag image backend memakai `tangguh-web:${WEB_IMAGE_TAG:-0.1.0}` — tidak memakai `latest` (BR-8) dan tetap fleksibel bila `SRV_IP` diperbarui di M0.
 
 **Blocker**
-- `compose/versions.env` (WB-B1), jaringan `tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` belum tersedia di VM/repo — Role B — dibutuhkan untuk validasi `docker compose config -q` dan uji runtime AC-4.1.x / AC-4.2.x pada gate UG-C.
+- `compose/versions.env` (WB-B1), jaringan `tangguh_front`/`tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` belum tersedia di VM/repo — Role B — dibutuhkan untuk validasi `docker compose config -q` dan uji runtime AC-4.1.x, AC-4.2.x, AC-5.1.x, dan AC-5.2.x pada gate UG-C.
 
 **Berikutnya**
-- [Role C] Review, commit, dan buka PR WB-C3; lanjut ke WB-C4 (service `backend1`/`backend2` di `compose.yaml`, `compose.dev.yaml`, `compose.bind.yaml`).
+- [Role C] Review, commit, dan buka PR WB-C4; jalankan gate UG-C setelah PR WB-C1 sampai WB-C4 dan M0 selesai; lanjut ke WB-C7 (runbook `postgres.md` dan `web-app.md`).
 
 ## 2026-11-20 (Jumat)
 
