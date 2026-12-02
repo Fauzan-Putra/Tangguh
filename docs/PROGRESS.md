@@ -30,6 +30,22 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-03 (Kamis)
+
+**Selesai**
+- [Role C] WB-C2 (branch `feat/php-guestbook-app`): membuat aplikasi PHP minimal di `app/` (`index.php`, file statis `health`, `VERSION`) dan memperbarui `app/README.md`.
+
+**Keputusan + alasan**
+- Semua logika aplikasi digabung dalam satu berkas `app/index.php` tanpa aset CDN eksternal dan tanpa session PHP — menjaga backend stateless (BR-3), mencegah endpoint PHP tambahan terekspos di `/srv/web`, dan bekerja di jaringan lab internal tanpa ketergantungan internet (C-6).
+- Koneksi `PDO` memakai `connect_timeout=2` dan `ATTR_EMULATE_PREPARES=false` — mencegah halaman utama menggantung saat `db` mati (AC-5.2.5) dan memastikan prepared statement native PostgreSQL (AC-5.2.4).
+- Penghitungan panjang karakter UTF-8 memakai fallback `preg_match_all('/./us', ...)` — tetap akurat dengan `VARCHAR(32)`/`VARCHAR(500)` PostgreSQL walau ekstensi `mbstring` tidak dipasang di image web minimal.
+
+**Blocker**
+- Uji runtime PHP/PostgreSQL (`AC-5.1.2`, `AC-5.1.4`, `AC-5.1.5`, `AC-5.2.x`) menunggu stack Compose WB-C3/WB-C4 serta Docker/VM karena `php` dan `docker` belum terpasang di laptop lokal — Role C — akan diverifikasi penuh pada gate UG-C.
+
+**Berikutnya**
+- [Role C] Review, commit, dan buka PR WB-C2; lanjut ke WB-C3 (PostgreSQL: `pg_hba.conf`, skrip init, service `db` di Compose).
+
 ## 2026-11-20 (Jumat)
 
 **Selesai**
