@@ -30,6 +30,22 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-03 (Kamis)
+
+**Selesai**
+- [Role C] WB-C3 (branch `feat/postgres-db-setup`): membuat `configs/data-web/postgres/pg_hba.conf`, skrip init (`01-create-app-user.sh`, `02-schema-and-grants.sql`), definisi service `db` di `compose/data-web/compose.yaml`, dan `compose/data-web/README.md`.
+
+**Keputusan + alasan**
+- Skrip `01-create-app-user.sh` memakai `psql --set` + `format(... %L)` + `\gexec` dengan `SET password_encryption = 'scram-sha-256'` — aman terhadap karakter khusus pada password secret dan menjamin autentikasi `scram-sha-256` sesuai AC-4.2.3.
+- Skrip `02-schema-and-grants.sql` mencabut hak `PUBLIC` pada schema `public` dan tabel `guestbook` lalu hanya memberi `USAGE` schema, `SELECT`/`INSERT` tabel, dan `USAGE` sequence ke `tangguh_app` — memenuhi prinsip least privilege (AC-4.1.2) lintas versi PostgreSQL.
+- `compose/data-web/compose.yaml` memetakan volume `pgdata` ke `/var/lib/postgresql/data` dengan asumsi `POSTGRES_IMAGE` di `compose/versions.env` memakai rilis PostgreSQL LTS (14–17); perlu disesuaikan bila Role B memilih versi mayor berbeda.
+
+**Blocker**
+- `compose/versions.env` (WB-B1), jaringan `tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` belum tersedia di VM/repo — Role B — dibutuhkan untuk validasi `docker compose config -q` dan uji runtime AC-4.1.x / AC-4.2.x pada gate UG-C.
+
+**Berikutnya**
+- [Role C] Review, commit, dan buka PR WB-C3; lanjut ke WB-C4 (service `backend1`/`backend2` di `compose.yaml`, `compose.dev.yaml`, `compose.bind.yaml`).
+
 ## 2026-11-20 (Jumat)
 
 **Selesai**

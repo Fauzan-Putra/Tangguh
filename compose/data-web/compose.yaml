@@ -1,0 +1,50 @@
+# Tangguh Data & Web stack (Role C).
+# Contract reference: docs/contracts/service-contract.md (A.1, A.4, A.8).
+# Run from repository root:
+#   docker compose --env-file compose/versions.env -p tangguh-data-web -f compose/data-web/compose.yaml up -d
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE}
+    container_name: db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tangguh
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    command:
+      - postgres
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - password_encryption=scram-sha-256
+    secrets:
+      - db_admin_password
+      - db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../configs/data-web/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ../../configs/data-web/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - tangguh_data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  tangguh_data:
+    name: tangguh_data
+    external: true
+
+volumes:
+  pgdata:
+    name: pgdata
+    external: true
+
+secrets:
+  db_admin_password:
+    file: /etc/tangguh/secrets/db_admin_password
+  db_password:
+    file: /etc/tangguh/secrets/db_password
