@@ -11,8 +11,8 @@ Runbook adalah langkah operasional yang dapat diulang oleh anggota lain tanpa be
 | `firewall.md` | Role B | Belum dibuat (WB-B8) |
 | `dns.md` | Role A | Belum dibuat (WB-A7) |
 | `haproxy.md` | Role A | Belum dibuat (WB-A7) |
-| `postgres.md` | Role C | Belum dibuat (WB-C7) |
-| `web-app.md` | Role C | Belum dibuat (WB-C7) |
+| [postgres.md](postgres.md) | Role C | Draft (WB-C7) |
+| [web-app.md](web-app.md) | Role C | Draft (WB-C7) |
 
 ## Template
 

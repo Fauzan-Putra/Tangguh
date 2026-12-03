@@ -30,6 +30,20 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-03 (Kamis)
+
+**Selesai**
+- [Role C] WB-C7 (branch `docs/runbooks-postgres-web-app`): menulis runbook operasional [postgres.md](runbooks/postgres.md) dan [web-app.md](runbooks/web-app.md), serta memperbarui indeks [docs/runbooks/README.md](runbooks/README.md).
+
+**Keputusan + alasan**
+- Menyusun perintah verifikasi per AC langsung di dalam runbook `postgres.md` (`AC-4.1.x`, `AC-4.2.x`) dan `web-app.md` (`AC-5.1.x`, `AC-5.2.x`, `AC-3.1.3`, `AC-2.1.3`) — memudahkan pelaksanaan gate UG-C serta uji silang runbook di M3 (NFR-5.2) tanpa bertanya ke penulis.
+
+**Blocker**
+- Uji silang langkah runbook pada VM nyata menunggu penyelesaian M0 (WB-B1) dan merge PR WB-C1 sampai WB-C4 — Role B / Tim — akan dijalankan pada gate UG-C dan M3.
+
+**Berikutnya**
+- [Role C] Review, commit, dan buka PR WB-C7; selesaikan review/merge PR #2 sampai #5 lalu jalankan gate UG-C di VM bersama.
+
 ## 2026-11-20 (Jumat)
 
 **Selesai**
