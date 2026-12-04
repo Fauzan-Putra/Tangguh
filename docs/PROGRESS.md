@@ -30,11 +30,28 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-04 (Jumat)
+
+**Selesai**
+- [Role C] Revisi PR #4 (WB-C3): mengubah mount volume `pgdata` di `compose/data-web/compose.yaml` dari `/var/lib/postgresql/data` menjadi `/var/lib/postgresql` agar kompatibel lintas versi PostgreSQL (≤ 17 maupun 18+), dan menyinkronkan branch `feat/postgres-db-setup` dengan `main`.
+
+**Keputusan + alasan**
+- Mount `pgdata:/var/lib/postgresql` — image PostgreSQL ≤ 17 menyimpan data di subdirektori `data/` dan PostgreSQL 18+ di subdirektori per versi di dalam `/var/lib/postgresql`, sehingga satu konfigurasi berjalan di semua versi.
+
+**Blocker**
+- `compose/versions.env` (WB-B1), jaringan `tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` masih menunggu penyelesaian WB-B1 di VPS — Role B — dibutuhkan untuk uji UG-C penuh di VPS.
+
+**Berikutnya**
+- [Role C] Setelah PR #4 di-merge, ubah base PR #5 ke `main` dan terapkan revisi `SRV_IP` (`compose/network/site.env`) serta pembaruan contoh perintah di README & runbook.
+
+---
+
 ## 2026-12-03 (Kamis)
 
 **Selesai**
 - [Role C] WB-C1 (branch `feat/web-dockerfile-apache-config`): membuat `docker/web/Dockerfile`, `docker/web/Dockerfile.dockerignore`, konfigurasi Apache (`configs/data-web/apache/tangguh.conf`), dan OPcache (`configs/data-web/apache/opcache.ini`), serta memperbarui `docker/web/README.md`.
 - [Role C] WB-C2 (branch `feat/php-guestbook-app`): membuat aplikasi PHP minimal di `app/` (`index.php`, file statis `health`, `VERSION`) dan memperbarui `app/README.md`.
+- [Role C] WB-C3 (branch `feat/postgres-db-setup`): membuat `configs/data-web/postgres/pg_hba.conf`, skrip init (`01-create-app-user.sh`, `02-schema-and-grants.sql`), definisi service `db` di `compose/data-web/compose.yaml`, dan `compose/data-web/README.md`.
 - [Role C] WB-C7 (branch `docs/runbooks-postgres-web-app`): menulis runbook operasional [postgres.md](runbooks/postgres.md) dan [web-app.md](runbooks/web-app.md), serta memperbarui indeks [docs/runbooks/README.md](runbooks/README.md).
 
 **Keputusan + alasan**
@@ -43,6 +60,8 @@ Aturan:
 - Semua logika aplikasi digabung dalam satu berkas `app/index.php` tanpa aset CDN eksternal dan tanpa session PHP — menjaga backend stateless (BR-3), mencegah endpoint PHP tambahan terekspos di `/srv/web`, dan bekerja di jaringan lab internal tanpa ketergantungan internet (C-6).
 - Koneksi `PDO` memakai `connect_timeout=2` dan `ATTR_EMULATE_PREPARES=false` — mencegah halaman utama menggantung saat `db` mati (AC-5.2.5) dan memastikan prepared statement native PostgreSQL (AC-5.2.4).
 - Penghitungan panjang karakter UTF-8 memakai fallback `preg_match_all('/./us', ...)` — tetap akurat dengan `VARCHAR(32)`/`VARCHAR(500)` PostgreSQL walau ekstensi `mbstring` tidak dipasang di image web minimal.
+- Skrip `01-create-app-user.sh` memakai `psql --set` + `format(... %L)` + `\gexec` dengan `SET password_encryption = 'scram-sha-256'` — aman terhadap karakter khusus pada password secret dan menjamin autentikasi `scram-sha-256` sesuai AC-4.2.3.
+- Skrip `02-schema-and-grants.sql` mencabut hak `PUBLIC` pada schema `public` dan tabel `guestbook` lalu hanya memberi `USAGE` schema, `SELECT`/`INSERT` tabel, dan `USAGE` sequence ke `tangguh_app` — memenuhi prinsip least privilege (AC-4.1.2) lintas versi PostgreSQL.
 - Menyusun perintah verifikasi per AC langsung di dalam runbook `postgres.md` (`AC-4.1.x`, `AC-4.2.x`) dan `web-app.md` (`AC-5.1.x`, `AC-5.2.x`, `AC-3.1.3`, `AC-2.1.3`) — memudahkan pelaksanaan gate UG-C serta uji silang runbook di M3 (NFR-5.2) tanpa bertanya ke penulis.
 
 **Blocker**
