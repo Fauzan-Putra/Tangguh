@@ -41,10 +41,12 @@ Aturan:
 - Opsi NFS `addr=${SRV_IP:?set SRV_IP (compose/network/site.env)}` — gagal cepat bila `site.env` tidak disertakan, mencegah volume `web_content` diam-diam terbentuk dengan IP default lama.
 
 **Blocker**
+- `compose/versions.env` (WB-B1), jaringan `tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` masih menunggu penyelesaian WB-B1 di VPS — Role B — dibutuhkan untuk uji UG-C penuh di VPS.
 - `compose/versions.env` (WB-B1), jaringan `tangguh_front`/`tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` masih menunggu penyelesaian WB-B1 di VPS — Role B — dibutuhkan untuk uji UG-C penuh di VPS.
 - Job `compose` di `.github/workflows/ci.yml` perlu meneruskan `--env-file compose/network/site.env` saat memvalidasi `compose/data-web/compose.yaml` begitu `compose/versions.env` tersedia — Role A — dibutuhkan agar CI lulus validasi `${SRV_IP:?...}`.
 
 **Berikutnya**
+- [Role C] Setelah PR #4 di-merge, ubah base PR #5 ke `main` dan terapkan revisi `SRV_IP` (`compose/network/site.env`) serta pembaruan contoh perintah di README & runbook.
 - [Role C] Setelah PR #4 di-merge, ubah base PR #5 ke `main` agar CI berjalan, lalu jalankan gate UG-C di VPS setelah WB-B1 selesai.
 
 ---
@@ -55,8 +57,8 @@ Aturan:
 - [Role C] WB-C1 (branch `feat/web-dockerfile-apache-config`): membuat `docker/web/Dockerfile`, `docker/web/Dockerfile.dockerignore`, konfigurasi Apache (`configs/data-web/apache/tangguh.conf`), dan OPcache (`configs/data-web/apache/opcache.ini`), serta memperbarui `docker/web/README.md`.
 - [Role C] WB-C2 (branch `feat/php-guestbook-app`): membuat aplikasi PHP minimal di `app/` (`index.php`, file statis `health`, `VERSION`) dan memperbarui `app/README.md`.
 - [Role C] WB-C3 (branch `feat/postgres-db-setup`): membuat `configs/data-web/postgres/pg_hba.conf`, skrip init (`01-create-app-user.sh`, `02-schema-and-grants.sql`), definisi service `db` di `compose/data-web/compose.yaml`, dan `compose/data-web/README.md`.
-- [Role C] WB-C4 (branch `feat/backend-compose-dev-bind`): melengkapi `compose/data-web/compose.yaml` dengan service `backend1`/`backend2`, jaringan `tangguh_front`, dan volume NFS `web_content`, serta menambahkan override `compose.dev.yaml` dan `compose.bind.yaml`.
 - [Role C] WB-C7 (branch `docs/runbooks-postgres-web-app`): menulis runbook operasional [postgres.md](runbooks/postgres.md) dan [web-app.md](runbooks/web-app.md), serta memperbarui indeks [docs/runbooks/README.md](runbooks/README.md).
+- [Role C] WB-C4 (branch `feat/backend-compose-dev-bind`): melengkapi `compose/data-web/compose.yaml` dengan service `backend1`/`backend2`, jaringan `tangguh_front`, dan volume NFS `web_content`, serta menambahkan override `compose.dev.yaml` dan `compose.bind.yaml`.
 
 **Keputusan + alasan**
 - Basis image `Dockerfile` memakai `ARG PHP_APACHE_IMAGE` ber-default tag Debian ter-pin sementara — `compose/versions.env` dari WB-B1 belum ada, namun nilai dapat langsung di-override oleh Compose setelah M0 selesai.
@@ -66,9 +68,9 @@ Aturan:
 - Penghitungan panjang karakter UTF-8 memakai fallback `preg_match_all('/./us', ...)` — tetap akurat dengan `VARCHAR(32)`/`VARCHAR(500)` PostgreSQL walau ekstensi `mbstring` tidak dipasang di image web minimal.
 - Skrip `01-create-app-user.sh` memakai `psql --set` + `format(... %L)` + `\gexec` dengan `SET password_encryption = 'scram-sha-256'` — aman terhadap karakter khusus pada password secret dan menjamin autentikasi `scram-sha-256` sesuai AC-4.2.3.
 - Skrip `02-schema-and-grants.sql` mencabut hak `PUBLIC` pada schema `public` dan tabel `guestbook` lalu hanya memberi `USAGE` schema, `SELECT`/`INSERT` tabel, dan `USAGE` sequence ke `tangguh_app` — memenuhi prinsip least privilege (AC-4.1.2) lintas versi PostgreSQL.
+- Menyusun perintah verifikasi per AC langsung di dalam runbook `postgres.md` (`AC-4.1.x`, `AC-4.2.x`) dan `web-app.md` (`AC-5.1.x`, `AC-5.2.x`, `AC-3.1.3`, `AC-2.1.3`) — memudahkan pelaksanaan gate UG-C serta uji silang runbook di M3 (NFR-5.2) tanpa bertanya ke penulis.
 - `compose.dev.yaml` memakai sintaks mapping jaringan dengan `tangguh_front: !reset null` dan `compose.bind.yaml` memakai `volumes: !override` + `web_content: !reset null` — memastikan mode `-dev` tidak bergabung ke `tangguh_front` dan mode M1 tidak membuat volume NFS yang belum aktif ([ADR-0007](adr/0007-parallel-work-stubs-dev-mode.md)); terverifikasi bekerja di Docker Compose v2.
 - Tag image backend memakai `tangguh-web:${WEB_IMAGE_TAG:-0.1.0}` — tidak memakai `latest` (BR-8) dan siap mengikuti `WEB_IMAGE_TAG` dari `compose/versions.env`.
-- Menyusun perintah verifikasi per AC langsung di dalam runbook `postgres.md` (`AC-4.1.x`, `AC-4.2.x`) dan `web-app.md` (`AC-5.1.x`, `AC-5.2.x`, `AC-3.1.3`, `AC-2.1.3`) — memudahkan pelaksanaan gate UG-C serta uji silang runbook di M3 (NFR-5.2) tanpa bertanya ke penulis.
 
 **Blocker**
 - `compose/versions.env` (WB-B1) belum tersedia di `main` — Role B — dibutuhkan sebelum validasi Compose final dan penyesuaian tag `PHP_APACHE_IMAGE`.
