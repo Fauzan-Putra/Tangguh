@@ -14,7 +14,7 @@ Basis image ditentukan oleh `PHP_APACHE_IMAGE` di `compose/versions.env` (Role B
 ## 1. Prasyarat
 
 - [ ] Container `db` berjalan di jaringan `tangguh_data` ([postgres.md](postgres.md)).
-- [ ] Berkas `compose/versions.env` memuat `PHP_APACHE_IMAGE` dan `POSTGRES_IMAGE` tanpa tag `latest`.
+- [ ] Berkas `compose/versions.env` memuat `PHP_APACHE_IMAGE` dan `POSTGRES_IMAGE` tanpa tag `latest`, dan `compose/network/site.env` memuat `SRV_IP` sesuai [Service Contract A.1](../contracts/service-contract.md#a1-registry-alamat-jaringan-dan-container).
 - [ ] Direktori `app/` berisi `index.php`, `health` (`OK`), dan `VERSION` ([app/README.md](../../app/README.md)).
 - [ ] Untuk IG-2 ke atas: export NFS `/srv/web` dari Role B aktif dan `SRV_IP` sesuai [Service Contract A.1](../contracts/service-contract.md#a1-registry-alamat-jaringan-dan-container).
 - [ ] Untuk IG-3: stack stub Role A (`tangguh-stubs`) sudah dihentikan sebelum melepas `compose.dev.yaml`.
@@ -29,14 +29,16 @@ Selama stub Role A masih berjalan, gunakan ketiga berkas Compose agar backend me
 
 1. Validasi konfigurasi Compose:
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml \
      -f compose/data-web/compose.dev.yaml \
      -f compose/data-web/compose.bind.yaml config -q
    ```
 2. Bangun image `tangguh-web` dan jalankan `backend1-dev` serta `backend2-dev`:
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml \
      -f compose/data-web/compose.dev.yaml \
      -f compose/data-web/compose.bind.yaml up -d --build
@@ -50,7 +52,8 @@ Selama stub Role A masih berjalan, gunakan ketiga berkas Compose agar backend me
    ```
 2. Lepas `compose.bind.yaml` dan buat ulang backend `-dev` agar memakai volume NFS `web_content` (`ro`):
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml \
      -f compose/data-web/compose.dev.yaml up -d --force-recreate backend1 backend2
    ```
@@ -60,7 +63,8 @@ Selama stub Role A masih berjalan, gunakan ketiga berkas Compose agar backend me
 1. Pastikan stub Role A (`tangguh-stubs`) sudah berhenti agar nama `backend1`/`backend2` tidak bentrok.
 2. Lepas `compose.dev.yaml` sehingga container memakai nama kontrak `backend1`/`backend2` pada jaringan `tangguh_front` dan `tangguh_data`:
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml up -d --force-recreate backend1 backend2
    ```
 
@@ -81,7 +85,7 @@ Pada mode M1, nama container adalah `backend1-dev` dan `backend2-dev`; mulai IG-
 | AC-5.2.4 | Kirim pesan `' OR 1=1 --` | Tersimpan sebagai teks biasa tanpa error SQL |
 | AC-5.1.5 & AC-5.2.5 | `docker stop db`, cek `/health` dan `GET /` di `127.0.0.1:8081`, lalu `docker start db` | `/health` tetap `200`; `GET /` tetap `200` dengan panel status tampil dan teks `Buku tamu sedang tidak tersedia` |
 | AC-3.1.3 | `docker exec backend1-dev touch /var/www/lab/x` | Gagal dengan `Read-only file system` |
-| AC-2.1.3 | `curl -s -H 'X-Forwarded-For: 192.168.10.50' http://127.0.0.1:8081/health` lalu `docker logs --tail 5 backend1-dev` | Log akses mencatat `xff="192.168.10.50"` |
+| AC-2.1.3 | `curl -s -H 'X-Forwarded-For: 10.33.109.50' http://127.0.0.1:8081/health` lalu `docker logs --tail 5 backend1-dev` | Log akses mencatat `xff="10.33.109.50"` |
 
 ## 4. Troubleshooting
 
@@ -99,13 +103,15 @@ Untuk kembali ke mode atau revisi sebelumnya tanpa memengaruhi stack Role A/B da
 
 1. Jika cut-over IG-3 bermasalah, kembali ke mode `-dev` (IG-2):
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml \
      -f compose/data-web/compose.dev.yaml up -d --force-recreate backend1 backend2
    ```
 2. Jika cut-over NFS (IG-2) bermasalah, kembali ke bind mount M1:
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml \
      -f compose/data-web/compose.dev.yaml \
      -f compose/data-web/compose.bind.yaml up -d --force-recreate backend1 backend2

@@ -15,7 +15,7 @@ Versi image PostgreSQL ditentukan oleh variabel `POSTGRES_IMAGE` di `compose/ver
 
 - [ ] Jaringan `tangguh_data` (`internal=true`) dan volume `pgdata` sudah ada (`docker network inspect tangguh_data`, `docker volume inspect pgdata`).
 - [ ] Berkas `/etc/tangguh/secrets/db_admin_password` (`root:root`, `0400`) dan `/etc/tangguh/secrets/db_password` (`root:docker`, `0444`) tersedia sesuai [Service Contract A.8](../contracts/service-contract.md#a8-konvensi).
-- [ ] Berkas `compose/versions.env` memuat `POSTGRES_IMAGE` tanpa tag `latest`.
+- [ ] Berkas `compose/versions.env` memuat `POSTGRES_IMAGE` tanpa tag `latest`, dan `compose/network/site.env` memuat `SRV_IP` sesuai [Service Contract A.1](../contracts/service-contract.md#a1-registry-alamat-jaringan-dan-container).
 - [ ] Konfigurasi `configs/data-web/postgres/pg_hba.conf` dan skrip init di `configs/data-web/postgres/init/` (`01-create-app-user.sh` bermode eksekusi, `02-schema-and-grants.sql`) sudah ada di working tree.
 
 ## 2. Langkah
@@ -26,12 +26,14 @@ Jalankan semua perintah dari akar repository dengan `-p tangguh-data-web`.
 
 1. Validasi berkas Compose terlebih dahulu:
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml config -q
    ```
 2. Jalankan service `db`:
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml up -d db
    ```
 3. Periksa log startup untuk memastikan inisialisasi berjalan bersih (skrip di `/docker-entrypoint-initdb.d/` hanya dijalankan saat volume `pgdata` masih kosong):
@@ -66,7 +68,7 @@ set -a; . compose/versions.env; set +a
 |---|---|---|
 | AC-4.1.1 | `docker run --rm --network tangguh_data -e PGPASSWORD="$(cat /etc/tangguh/secrets/db_password)" "$POSTGRES_IMAGE" psql -h db -U tangguh_app -d tangguh -c '\dt'` | Tabel `guestbook` tampil dengan pemilik `postgres` |
 | AC-4.1.2 | Uji `DELETE FROM guestbook;`, `DROP TABLE guestbook;`, dan `CREATE ROLE test_role;` dengan klien yang sama sebagai `tangguh_app` | Semuanya ditolak (`permission denied`); `SELECT` dan `INSERT` pada `guestbook` berhasil |
-| AC-4.1.3 | Masukkan 1 baris uji ke `guestbook`, jalankan `docker rm -f db`, lalu `docker compose --env-file compose/versions.env -p tangguh-data-web -f compose/data-web/compose.yaml up -d db` dan `SELECT count(*) FROM guestbook;` | Baris uji tetap ada (volume `pgdata` bertahan) |
+| AC-4.1.3 | Masukkan 1 baris uji ke `guestbook`, jalankan `docker rm -f db`, lalu `docker compose --env-file compose/versions.env --env-file compose/network/site.env -p tangguh-data-web -f compose/data-web/compose.yaml up -d db` dan `SELECT count(*) FROM guestbook;` | Baris uji tetap ada (volume `pgdata` bertahan) |
 | AC-4.2.1 | `docker ps --filter name=^/db$ --format '{{.Names}}: {{.Ports}}'` dan uji koneksi TCP ke `SRV_IP:5432` dari `CLIENT_IP` | Kolom `Ports` kosong; koneksi dari `CLIENT_IP` ditolak atau timeout |
 | AC-4.2.2 | Jalankan klien uji di `tangguh_data` dengan `PGPASSWORD="salah"` | Autentikasi ditolak (`password authentication failed`) |
 | AC-4.2.3 | `docker exec -u postgres db cat /etc/postgresql/pg_hba.conf` | Tidak ada entri `trust`; hanya `local all postgres peer` dan `host tangguh tangguh_app 172.30.20.0/24 scram-sha-256` |
@@ -87,13 +89,15 @@ Untuk mengembalikan konfigurasi `db` ke commit sebelumnya tanpa menghapus data `
 
 1. Hentikan hanya container `db` (jangan memakai `-v` dan jangan menghapus volume `pgdata`):
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml stop db
    ```
 2. Kembalikan berkas konfigurasi `compose/data-web/compose.yaml` dan `configs/data-web/postgres/` ke revisi yang stabil lewat `git checkout <commit> -- ...`.
 3. Jalankan ulang service `db`:
    ```bash
-   docker compose --env-file compose/versions.env -p tangguh-data-web \
+   docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+     -p tangguh-data-web \
      -f compose/data-web/compose.yaml up -d db
    ```
 4. Catat insiden dan tindakan rollback di [PROGRESS.md](../PROGRESS.md).
