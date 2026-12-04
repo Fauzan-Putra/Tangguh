@@ -30,21 +30,85 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-04 (Jumat)
+
+**Selesai**
+- [Role C] Revisi PR #4 (WB-C3): mengubah mount volume `pgdata` di `compose/data-web/compose.yaml` dari `/var/lib/postgresql/data` menjadi `/var/lib/postgresql` agar kompatibel lintas versi PostgreSQL (≤ 17 maupun 18+), dan menyinkronkan branch `feat/postgres-db-setup` dengan `main`.
+
+**Keputusan + alasan**
+- Mount `pgdata:/var/lib/postgresql` — image PostgreSQL ≤ 17 menyimpan data di subdirektori `data/` dan PostgreSQL 18+ di subdirektori per versi di dalam `/var/lib/postgresql`, sehingga satu konfigurasi berjalan di semua versi.
+
+**Blocker**
+- `compose/versions.env` (WB-B1), jaringan `tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` masih menunggu penyelesaian WB-B1 di VPS — Role B — dibutuhkan untuk uji UG-C penuh di VPS.
+
+**Berikutnya**
+- [Role C] Setelah PR #4 di-merge, ubah base PR #5 ke `main` dan terapkan revisi `SRV_IP` (`compose/network/site.env`) serta pembaruan contoh perintah di README & runbook.
+
+---
+
 ## 2026-12-03 (Kamis)
 
 **Selesai**
+- [Role C] WB-C1 (branch `feat/web-dockerfile-apache-config`): membuat `docker/web/Dockerfile`, `docker/web/Dockerfile.dockerignore`, konfigurasi Apache (`configs/data-web/apache/tangguh.conf`), dan OPcache (`configs/data-web/apache/opcache.ini`), serta memperbarui `docker/web/README.md`.
+- [Role C] WB-C2 (branch `feat/php-guestbook-app`): membuat aplikasi PHP minimal di `app/` (`index.php`, file statis `health`, `VERSION`) dan memperbarui `app/README.md`.
 - [Role C] WB-C3 (branch `feat/postgres-db-setup`): membuat `configs/data-web/postgres/pg_hba.conf`, skrip init (`01-create-app-user.sh`, `02-schema-and-grants.sql`), definisi service `db` di `compose/data-web/compose.yaml`, dan `compose/data-web/README.md`.
+- [Role C] WB-C7 (branch `docs/runbooks-postgres-web-app`): menulis runbook operasional [postgres.md](runbooks/postgres.md) dan [web-app.md](runbooks/web-app.md), serta memperbarui indeks [docs/runbooks/README.md](runbooks/README.md).
 
 **Keputusan + alasan**
+- Basis image `Dockerfile` memakai `ARG PHP_APACHE_IMAGE` ber-default tag Debian ter-pin sementara — `compose/versions.env` dari WB-B1 belum ada, namun nilai dapat langsung di-override oleh Compose setelah M0 selesai.
+- Build context dibatasi lewat `docker/web/Dockerfile.dockerignore` hanya ke `configs/data-web/apache/` — menjamin konten `app/` tidak ikut masuk image (BR-1) dan mencegah kebocoran file lain.
+- Semua logika aplikasi digabung dalam satu berkas `app/index.php` tanpa aset CDN eksternal dan tanpa session PHP — menjaga backend stateless (BR-3), mencegah endpoint PHP tambahan terekspos di `/srv/web`, dan bekerja di jaringan lab internal tanpa ketergantungan internet (C-6).
+- Koneksi `PDO` memakai `connect_timeout=2` dan `ATTR_EMULATE_PREPARES=false` — mencegah halaman utama menggantung saat `db` mati (AC-5.2.5) dan memastikan prepared statement native PostgreSQL (AC-5.2.4).
+- Penghitungan panjang karakter UTF-8 memakai fallback `preg_match_all('/./us', ...)` — tetap akurat dengan `VARCHAR(32)`/`VARCHAR(500)` PostgreSQL walau ekstensi `mbstring` tidak dipasang di image web minimal.
 - Skrip `01-create-app-user.sh` memakai `psql --set` + `format(... %L)` + `\gexec` dengan `SET password_encryption = 'scram-sha-256'` — aman terhadap karakter khusus pada password secret dan menjamin autentikasi `scram-sha-256` sesuai AC-4.2.3.
 - Skrip `02-schema-and-grants.sql` mencabut hak `PUBLIC` pada schema `public` dan tabel `guestbook` lalu hanya memberi `USAGE` schema, `SELECT`/`INSERT` tabel, dan `USAGE` sequence ke `tangguh_app` — memenuhi prinsip least privilege (AC-4.1.2) lintas versi PostgreSQL.
-- `compose/data-web/compose.yaml` memetakan volume `pgdata` ke `/var/lib/postgresql/data` dengan asumsi `POSTGRES_IMAGE` di `compose/versions.env` memakai rilis PostgreSQL LTS (14–17); perlu disesuaikan bila Role B memilih versi mayor berbeda.
+- Menyusun perintah verifikasi per AC langsung di dalam runbook `postgres.md` (`AC-4.1.x`, `AC-4.2.x`) dan `web-app.md` (`AC-5.1.x`, `AC-5.2.x`, `AC-3.1.3`, `AC-2.1.3`) — memudahkan pelaksanaan gate UG-C serta uji silang runbook di M3 (NFR-5.2) tanpa bertanya ke penulis.
 
 **Blocker**
-- `compose/versions.env` (WB-B1), jaringan `tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` belum tersedia di VM/repo — Role B — dibutuhkan untuk validasi `docker compose config -q` dan uji runtime AC-4.1.x / AC-4.2.x pada gate UG-C.
+- `compose/versions.env` (WB-B1) belum tersedia di `main` — Role B — dibutuhkan sebelum validasi Compose final dan penyesuaian tag `PHP_APACHE_IMAGE`.
+- Verifikasi `hadolint`, `gitleaks`, dan `docker build` (AC-5.1.6) belum bisa dijalankan di laptop lokal karena Docker/hadolint/gitleaks belum terpasang — Role C — akan diverifikasi lewat CI PR dan uji runtime di VM bersama.
+- Uji runtime PHP/PostgreSQL (`AC-5.1.2`, `AC-5.1.4`, `AC-5.1.5`, `AC-5.2.x`) menunggu stack Compose WB-C3/WB-C4 serta Docker/VM karena `php` dan `docker` belum terpasang di laptop lokal — Role C — akan diverifikasi penuh pada gate UG-C.
+- Uji silang langkah runbook pada VM nyata menunggu penyelesaian M0 (WB-B1) dan merge PR WB-C1 sampai WB-C4 — Role B / Tim — akan dijalankan pada gate UG-C dan M3.
 
 **Berikutnya**
-- [Role C] Review, commit, dan buka PR WB-C3; lanjut ke WB-C4 (service `backend1`/`backend2` di `compose.yaml`, `compose.dev.yaml`, `compose.bind.yaml`).
+- [Role C] Review, commit, dan buka PR WB-C1; lanjut ke WB-C2 (aplikasi PHP di `app/`).
+- [Role C] Review, commit, dan buka PR WB-C2; lanjut ke WB-C3 (PostgreSQL: `pg_hba.conf`, skrip init, service `db` di Compose).
+- [Role C] Review, commit, dan buka PR WB-C7; selesaikan review/merge PR #2 sampai #5 lalu jalankan gate UG-C di VM bersama.
+
+---
+
+## 2026-12-01 (Selasa)
+
+**Selesai**
+- [Role A] WB-A2: stub `backend1`/`backend2` (`compose/stubs/compose.stub.yaml`, `tools/stubs/dummy-backend.cfg`), tanpa port host.
+- [Role A] WB-A3 + WB-A8: Bind9 `dns` dengan zona `tangguh.internal`, zona reverse `109.33.10.in-addr.arpa`, rekursi hanya untuk `SUBNET`, `forwarders.conf` (diisi DNS kampus di M0). AC-1.1.1–AC-1.1.4, AC-1.2.1, AC-1.3.2 lulus di Docker lokal; AC-1.3.1 lulus untuk logika konfigurasi (container uji dengan ACL uji).
+- [Role A] WB-A4 + WB-A9: HAProxy round-robin, health check `/health`, `redispatch`, `forwardfor`, resolver Docker `init-addr none`, statistik ber-autentikasi, halaman 503 kustom, bobot lewat env/runtime API, override HTTPS `compose.tls.yaml` + skrip sertifikat. AC-2.1.x, AC-2.2.1–AC-2.2.4, AC-2.3.x, AC-2.4.1, AC-2.5.1, AC-2.6.x lulus terhadap stub.
+- [Role A] WB-A5 + WB-A6: `tests/smoke-test.sh`, `dns-test.sh`, `failover-test.sh`, `recreate-test.sh`, `distribution-test.sh`, `load-test.sh`, `tls-test.sh`, `config-test.sh` (dipakai CI). shellcheck v0.11.0 bersih.
+- [Role A] WB-A7: runbook [dns.md](runbooks/dns.md), [haproxy.md](runbooks/haproxy.md), [demo.md](runbooks/demo.md); [diagrams.md](diagrams.md); kerangka laporan dan draf [bab Role A](report/bab-role-a.md).
+- [Role A] UG-A (lokal, OQ-8) lulus. Bukti: [evidence/ug-a-local-20261201/](../evidence/ug-a-local-20261201/summary.txt). Failover: 100% HTTP 200, DOWN 5,8 s, UP 1,6 s; deteksi 5 percobaan maks 5,8 s.
+- [Role A] WB-A1 (sebagian): `SRV_IP` diisi `10.33.109.83` (VPS kampus) di Service Contract A.1, `compose/network/site.env`, dan zona DNS.
+- [Role A] Repository dijadikan **public**; branch protection `main` aktif (PR wajib, 1 approval, `ci-ok`, code owner review, berlaku untuk admin, tanpa force push), hanya squash merge, secret scanning dan push protection aktif ([CONTRIBUTING §11](../CONTRIBUTING.md#11-pengaturan-repository-sekali-oleh-pemilik-repository)).
+
+**Keputusan + alasan**
+- Stub memakai image HAProxy yang sudah di-pin, bukan `dummy_backend.py` — tidak perlu image Python tambahan di `compose/versions.env` (milik Role B).
+- `fastinter 1s`, `downinter 1s`, `timeout connect 1s` — dengan nilai lama deteksi DOWN terukur ±11 s, melewati target 10 s.
+- `hold nx 30s` di resolver HAProxy — dengan hold pendek, container yang berhenti tampil `MAINT (resolution)` dan health check tidak lagi menentukan status; IP baru tetap dipakai dalam 1 s.
+- HTTPS sebagai override Compose dan blok `.if defined(TANGGUH_TLS)` — port 443 hanya dipublikasikan setelah F-2.7 aktif (BR-7).
+- `SUBNET` sementara `10.33.109.0/24` — prefiks jaringan kampus belum dikonfirmasi.
+- Repository public — branch protection tidak tersedia untuk repository private di akun gratis. Gitleaks pada seluruh riwayat bersih; IP VPS kampus (privat) ikut terlihat publik.
+
+**Blocker**
+- `compose/versions.env` belum ada — Role B — image yang dipakai uji lokal: `internetsystemsconsortium/bind9:9.20`, `haproxy:3.2.28-trixie` (usulan). Sampai berkas ini ada, cek berbasis image di CI dilewati.
+- Prefiks jaringan kampus, subnet klien lain (mis. Wi-Fi), `CLIENT_IP`, dan DNS upstream kampus belum diketahui — tim/pemilik VPS — dibutuhkan untuk `SUBNET` (A.1, `acl.conf`, `DOCKER-USER`) dan `forwarders.conf`.
+- Service Contract 1.3-rc (A.1, A.5 field form `name`/`message` dan format log, A.6, A.8 izin berkas TLS) — Role B dan C — perlu persetujuan sebelum tag `contracts-v1.0`.
+- `docs/runbooks/bootstrap-host.md` (Role B) masih memakai contoh `192.168.10.x` dan netplan; VPS kampus kemungkinan sudah punya IP tetap — Role B.
+- Tag `prd-v1.0`/`contracts-v1.0`, status ADR `Accepted`, CODEOWNERS — tim — menunggu OQ-1 sampai OQ-5 dan pembagian role.
+
+**Berikutnya**
+- [Role A] Jalankan UG-A di VPS setelah bootstrap (WB-B1): `tests/config-test.sh`, stub, `tests/smoke-test.sh --mode stub`, `tests/failover-test.sh`.
+- [Role A] IG-1 dan IG-3 bersama Role C; IG-5 dalam jendela uji global.
+
+---
 
 ## 2026-11-20 (Jumat)
 

@@ -22,7 +22,7 @@ services:
       - db_admin_password
       - db_password
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
       - ../../configs/data-web/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
       - ../../configs/data-web/postgres/init:/docker-entrypoint-initdb.d:ro
     networks:
