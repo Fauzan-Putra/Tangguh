@@ -12,8 +12,8 @@ Runbook adalah langkah operasional yang dapat diulang oleh anggota lain tanpa be
 | [dns.md](dns.md) | Role A | Draft, diuji di UG-A lokal |
 | [haproxy.md](haproxy.md) | Role A | Draft, diuji di UG-A lokal (termasuk stub dan HTTPS) |
 | [demo.md](demo.md) | Role A | Draft skrip demo dan gladi (F-7.3) |
-| `postgres.md` | Role C | Belum dibuat (WB-C7) |
-| `web-app.md` | Role C | Belum dibuat (WB-C7) |
+| [postgres.md](postgres.md) | Role C | Draft (WB-C7) |
+| [web-app.md](web-app.md) | Role C | Draft (WB-C7) |
 
 ## Template
 
