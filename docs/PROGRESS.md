@@ -34,17 +34,23 @@ Aturan:
 
 **Selesai**
 - [Role C] WB-C1 (branch `feat/web-dockerfile-apache-config`): membuat `docker/web/Dockerfile`, `docker/web/Dockerfile.dockerignore`, konfigurasi Apache (`configs/data-web/apache/tangguh.conf`), dan OPcache (`configs/data-web/apache/opcache.ini`), serta memperbarui `docker/web/README.md`.
+- [Role C] WB-C2 (branch `feat/php-guestbook-app`): membuat aplikasi PHP minimal di `app/` (`index.php`, file statis `health`, `VERSION`) dan memperbarui `app/README.md`.
 
 **Keputusan + alasan**
 - Basis image `Dockerfile` memakai `ARG PHP_APACHE_IMAGE` ber-default tag Debian ter-pin sementara — `compose/versions.env` dari WB-B1 belum ada, namun nilai dapat langsung di-override oleh Compose setelah M0 selesai.
 - Build context dibatasi lewat `docker/web/Dockerfile.dockerignore` hanya ke `configs/data-web/apache/` — menjamin konten `app/` tidak ikut masuk image (BR-1) dan mencegah kebocoran file lain.
+- Semua logika aplikasi digabung dalam satu berkas `app/index.php` tanpa aset CDN eksternal dan tanpa session PHP — menjaga backend stateless (BR-3), mencegah endpoint PHP tambahan terekspos di `/srv/web`, dan bekerja di jaringan lab internal tanpa ketergantungan internet (C-6).
+- Koneksi `PDO` memakai `connect_timeout=2` dan `ATTR_EMULATE_PREPARES=false` — mencegah halaman utama menggantung saat `db` mati (AC-5.2.5) dan memastikan prepared statement native PostgreSQL (AC-5.2.4).
+- Penghitungan panjang karakter UTF-8 memakai fallback `preg_match_all('/./us', ...)` — tetap akurat dengan `VARCHAR(32)`/`VARCHAR(500)` PostgreSQL walau ekstensi `mbstring` tidak dipasang di image web minimal.
 
 **Blocker**
 - `compose/versions.env` (WB-B1) belum tersedia di `main` — Role B — dibutuhkan sebelum validasi Compose final dan penyesuaian tag `PHP_APACHE_IMAGE`.
 - Verifikasi `hadolint`, `gitleaks`, dan `docker build` (AC-5.1.6) belum bisa dijalankan di laptop lokal karena Docker/hadolint/gitleaks belum terpasang — Role C — akan diverifikasi lewat CI PR dan uji runtime di VM bersama.
+- Uji runtime PHP/PostgreSQL (`AC-5.1.2`, `AC-5.1.4`, `AC-5.1.5`, `AC-5.2.x`) menunggu stack Compose WB-C3/WB-C4 serta Docker/VM karena `php` dan `docker` belum terpasang di laptop lokal — Role C — akan diverifikasi penuh pada gate UG-C.
 
 **Berikutnya**
 - [Role C] Review, commit, dan buka PR WB-C1; lanjut ke WB-C2 (aplikasi PHP di `app/`).
+- [Role C] Review, commit, dan buka PR WB-C2; lanjut ke WB-C3 (PostgreSQL: `pg_hba.conf`, skrip init, service `db` di Compose).
 
 ---
 
