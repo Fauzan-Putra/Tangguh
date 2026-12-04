@@ -38,11 +38,11 @@ Aturan:
 - [Role A] Forwarder Bind9 diisi DNS kampus `10.13.10.13` dan `172.16.30.10` (F-1.3), keduanya diuji dari VPS.
 
 **Keputusan + alasan**
-- `SUBNET` diusulkan `10.33.0.0/16` (Service Contract 1.4-rc) — laptop anggota mendapat `10.33.203.28/20`, di luar `10.33.109.0/24`, sehingga ACL DNS dan `DOCKER-USER` akan menolak klien uji sendiri.
+- `SUBNET` diusulkan menjadi daftar `10.33.192.0/20,10.33.109.0/24` (Service Contract 1.4-rc) — laptop anggota mendapat `10.33.203.28/20`, di luar `10.33.109.0/24`, sehingga ACL DNS dan `DOCKER-USER` akan menolak klien uji sendiri. Usulan awal `10.33.0.0/16` dibatalkan setelah review Role B: belum dikonfirmasi kampus dan membuka resolver serta port 80/8404 untuk seluruh `/16` (BR-7).
 
 **Blocker**
 - Persetujuan Service Contract 1.4-rc — Role B dan C.
-- Prefiks resmi jaringan kampus — tim/pengelola VPS — untuk mempersempit `SUBNET` bila perlu.
+- Subnet klien lain (mis. Wi-Fi gedung lain) — tim — ditambahkan ke `SUBNET` lewat change request bila dibutuhkan.
 
 **Berikutnya**
 - [Role B] WB-B1 di VPS; sebelum `ufw enable`, izinkan SSH dari jaringan laptop anggota dan dari `tailscale0`.

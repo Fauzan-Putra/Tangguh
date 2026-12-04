@@ -53,10 +53,16 @@ else
     fail "Zona reverse ${rev_zone} atau PTR ${o4} tidak ada (F-1.2)"
 fi
 
-if [[ -n "${SUBNET:-}" ]] && grep -qF "${SUBNET};" "${BIND_DIR}/acl.conf"; then
-    pass "acl.conf memuat SUBNET ${SUBNET}"
+acl_missing=""
+IFS=',' read -r -a subnets <<<"${SUBNET:-}"
+for net in "${subnets[@]}"; do
+    grep -qE "^[[:space:]]*${net//./\\.};" "${BIND_DIR}/acl.conf" || acl_missing+="${net} "
+done
+acl_count="$(grep -cE '^[[:space:]]*[0-9.]+/[0-9]+;' "${BIND_DIR}/acl.conf")"
+if (( ${#subnets[@]} > 0 )) && [[ -z "${acl_missing}" ]] && (( acl_count == ${#subnets[@]} )); then
+    pass "acl.conf sama dengan SUBNET (${SUBNET})"
 else
-    fail "acl.conf tidak memuat SUBNET ${SUBNET:-?} (F-1.4)"
+    fail "acl.conf berbeda dengan SUBNET ${SUBNET:-?}: kurang '${acl_missing}', ${acl_count} rentang di acl.conf (F-1.4)"
 fi
 
 serial_bad=0
