@@ -6,7 +6,7 @@ Pemilik: Role A (F-7.4). Diagram ini dipakai di laporan dan slide. Nilai alamat 
 
 ```mermaid
 flowchart TB
-    subgraph LAN["Jaringan kampus SUBNET 10.33.109.0/24 (sementara)"]
+    subgraph LAN["Jaringan kampus SUBNET 10.33.0.0/16 (sementara)"]
         CL["Klien / penguji<br/>browser, curl, dig"]
     end
 

@@ -31,7 +31,7 @@ Skrip yang menghentikan container (`failover`, `recreate`, `load --compare`) men
 Di laptop, pakai alamat loopback agar tidak bentrok dengan layanan lain, lalu jalankan stub dan stack Role A:
 
 ```bash
-printf 'SRV_IP=127.0.0.2\nSUBNET=10.33.109.0/24\nCLIENT_IP=\n' > /tmp/site-local.env
+printf 'SRV_IP=127.0.0.2\nSUBNET=10.33.0.0/16\nCLIENT_IP=\n' > /tmp/site-local.env
 export SITE_ENV=/tmp/site-local.env EXPECTED_A=10.33.109.83 WWW_IP=127.0.0.2
 tests/smoke-test.sh --mode stub
 ```

@@ -4,7 +4,7 @@
 
 | Atribut | Nilai |
 |---|---|
-| Versi | 1.3-rc (menuju `contracts-v1.0`) |
+| Versi | 1.4-rc (menuju `contracts-v1.0`) |
 | Pemilik | Role A (Network & Traffic Engineer) |
 | Konsumen | Role A, B, C; AI agent yang bekerja atas nama mereka |
 | Terkait | [PRD](../PRD-tangguh.md), [architecture.md](../architecture.md), [ADR](../adr/README.md) |
@@ -31,8 +31,9 @@ Variabel (`SRV_IP`, `SUBNET`, `CLIENT_IP`) diisi sekali di M0, sebelum tag `cont
 | Variabel | Nilai | Status |
 |---|---|---|
 | `SRV_IP` (IP VPS kampus) | `10.33.109.83` | Dari pemilik VPS (1 Des 2026) |
-| `SUBNET` (jaringan klien yang boleh mengakses) | `10.33.109.0/24` | Sementara; prefiks jaringan kampus dan subnet klien lain (mis. Wi-Fi) perlu dikonfirmasi di M0 |
-| `CLIENT_IP` (klien penguji di `SUBNET`) | TBD | Diisi di M0 |
+| `SUBNET` (jaringan klien yang boleh mengakses) | `10.33.0.0/16` | Sementara, sampai prefiks dikonfirmasi kampus. Mencakup segmen VPS `10.33.109.0/24` dan laptop anggota `10.33.192.0/20` (survei 4 Des 2026, issue #7) |
+| `CLIENT_IP` (klien penguji di `SUBNET`) | `10.33.203.28` | Laptop anggota (DHCP); periksa ulang sebelum jendela uji |
+| DNS upstream kampus (forwarder F-1.3) | `10.13.10.13`, `172.16.30.10` | Keduanya terverifikasi dari VPS (4 Des 2026) |
 
 | Jaringan Docker | Nama (`name:`) | Subnet | Sifat | Dibuat oleh |
 |---|---|---|---|---|
@@ -293,5 +294,6 @@ Aturan:
 | Tag | Tanggal | Perubahan |
 |---|---|---|
 | `contracts-v1.0` | belum | Dibekukan pada M0 setelah variabel A.1 dikonfirmasi. |
+| 1.4-rc | 4 Des 2026 | A.1: `SUBNET` diperluas menjadi `10.33.0.0/16` karena laptop anggota berada di `10.33.192.0/20` (di luar `10.33.109.0/24`); `CLIENT_IP` = `10.33.203.28`; DNS upstream kampus dicatat. Menunggu persetujuan Role B dan C. |
 | 1.3-rc | 1 Des 2026 | A.1: `SRV_IP` = `10.33.109.83` (VPS kampus), `SUBNET` sementara `10.33.109.0/24`, `CLIENT_IP` TBD. A.6: `fastinter`/`downinter`, pengguna statistik `admin`, runtime API. A.5: nama field form buku tamu dan format log. A.8: pemilik dan mode berkas TLS, berkas baru Role A di pohon repository. Menunggu persetujuan Role B dan C. |
 | 1.2-rc | 20 Nov 2026 | Dipindah dari Lampiran A PRD. Perubahan: port 443 (F-2.7); `name:` eksplisit untuk jaringan dan volume; pembuat `pgdata`; peran `postgres` dan `db_admin_password`, `pg_hba` dengan `local peer`, klien uji; pemilik dan mode file rahasia; `stats.env` berisi hash; `init-addr none`; `conntrack` dan persistensi `DOCKER-USER`; varian Debian dan OPcache; redirect `303`; kunci TLS di luar repository; rotasi log; A.9 namespace dan mode pengembangan; `nfs-common`; nama drop-in systemd mengikuti `project_name`. |

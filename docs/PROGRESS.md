@@ -30,6 +30,25 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-04 (Jumat)
+
+**Selesai**
+- [Role A] Review PR Role C: #2, #3, #6 di-approve dan di-merge (konflik `PROGRESS.md` dan `docs/runbooks/README.md` diselesaikan); #4 dan #5 diminta revisi (mount `pgdata` untuk PostgreSQL 18+, `SRV_IP` volume NFS). Simulasi IG-3 lokal: smoke test 10 PASS, failover 100% HTTP 200.
+- [Role A] Survei VPS read-only ([issue #7](https://github.com/Fauzan-Putra/Tangguh/issues/7#issuecomment-7397915561)): Ubuntu 24.04.5, 2 core, 7,8 GiB, 30 GB kosong, Docker Hub terjangkau, Docker belum ada, UFW inactive, port 53/80/8404 di `SRV_IP` kosong, Tailscale aktif, akun bersama `a2-6`.
+- [Role A] Forwarder Bind9 diisi DNS kampus `10.13.10.13` dan `172.16.30.10` (F-1.3), keduanya diuji dari VPS.
+
+**Keputusan + alasan**
+- `SUBNET` diusulkan `10.33.0.0/16` (Service Contract 1.4-rc) — laptop anggota mendapat `10.33.203.28/20`, di luar `10.33.109.0/24`, sehingga ACL DNS dan `DOCKER-USER` akan menolak klien uji sendiri.
+
+**Blocker**
+- Persetujuan Service Contract 1.4-rc — Role B dan C.
+- Prefiks resmi jaringan kampus — tim/pengelola VPS — untuk mempersempit `SUBNET` bila perlu.
+
+**Berikutnya**
+- [Role B] WB-B1 di VPS; sebelum `ufw enable`, izinkan SSH dari jaringan laptop anggota dan dari `tailscale0`.
+
+---
+
 ## 2026-12-03 (Kamis)
 
 **Selesai**
