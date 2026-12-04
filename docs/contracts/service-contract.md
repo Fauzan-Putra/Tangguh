@@ -4,12 +4,12 @@
 
 | Atribut | Nilai |
 |---|---|
-| Versi | 1.2-rc (menuju `contracts-v1.0`) |
+| Versi | 1.3-rc (menuju `contracts-v1.0`) |
 | Pemilik | Role A (Network & Traffic Engineer) |
 | Konsumen | Role A, B, C; AI agent yang bekerja atas nama mereka |
 | Terkait | [PRD](../PRD-tangguh.md), [architecture.md](../architecture.md), [ADR](../adr/README.md) |
 
-Variabel (`SRV_IP`, `SUBNET`, `CLIENT_IP`) diisi sekali di M0. Nilai di bawah adalah default; jika VM nyata berbeda, ubah di sini dalam PR M0 sebelum tag.
+Variabel (`SRV_IP`, `SUBNET`, `CLIENT_IP`) diisi sekali di M0, sebelum tag `contracts-v1.0`. Salinan yang dibaca Compose dan skrip uji ada di `compose/network/site.env`; keduanya harus sama.
 
 ## Daftar Isi
 
@@ -28,11 +28,11 @@ Variabel (`SRV_IP`, `SUBNET`, `CLIENT_IP`) diisi sekali di M0. Nilai di bawah ad
 
 ## A.1 Registry Alamat, Jaringan, dan Container
 
-| Variabel | Nilai default |
-|---|---|
-| `SUBNET` (jaringan lab) | `192.168.10.0/24` |
-| `SRV_IP` (IP statis VM) | `192.168.10.10` |
-| `CLIENT_IP` (klien/penguji) | `192.168.10.50` |
+| Variabel | Nilai | Status |
+|---|---|---|
+| `SRV_IP` (IP VPS kampus) | `10.33.109.83` | Dari pemilik VPS (1 Des 2026) |
+| `SUBNET` (jaringan klien yang boleh mengakses) | `10.33.109.0/24` | Sementara; prefiks jaringan kampus dan subnet klien lain (mis. Wi-Fi) perlu dikonfirmasi di M0 |
+| `CLIENT_IP` (klien penguji di `SUBNET`) | TBD | Diisi di M0 |
 
 | Jaringan Docker | Nama (`name:`) | Subnet | Sifat | Dibuat oleh |
 |---|---|---|---|---|
@@ -93,7 +93,7 @@ volumes:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=192.168.10.10,nfsvers=4,ro,hard,actimeo=1"
+      o: "addr=10.33.109.83,nfsvers=4,ro,hard,actimeo=1"
       device: ":/srv/web"
 ```
 
@@ -152,7 +152,8 @@ GRANT USAGE ON SEQUENCE guestbook_id_seq TO tangguh_app;
 - Header `X-Backend` diset oleh Apache (`mod_headers`) dari `BACKEND_NAME`, bukan oleh PHP, sehingga muncul di semua respons termasuk `/health`.
 - OPcache: `opcache.validate_timestamps=1` dan `opcache.revalidate_freq` ≤ 2 agar perubahan konten terlihat sesuai T-3.
 - Endpoint: `GET /` (halaman status dan buku tamu), `POST /` (kirim entri; sukses dijawab `303` ke `GET /`), `GET /health` (file statis `health` di volume, HTTP 200 berisi teks `OK`).
-- Log akses mencatat `X-Forwarded-For` (AC-2.1.3), mis. lewat `LogFormat` dengan `%{X-Forwarded-For}i`.
+- Form `POST /` memakai `application/x-www-form-urlencoded` dengan field `name` dan `message` (dipakai `tests/smoke-test.sh`). Entri baru tampil apa adanya (setelah escape HTML) di daftar 10 entri terbaru.
+- Log akses ke stdout mencatat baris request lengkap dan `X-Forwarded-For` (AC-2.1.3), mis. `LogFormat "%h %{X-Forwarded-For}i %t \"%r\" %>s %b"`. Smoke test mencari request penanda `/?xff=<token>` di `docker logs`.
 - Backend berjalan sebagai `www-data` dan membaca `/run/secrets/db_password` ([A.8](#a8-konvensi)).
 
 ## A.6 HAProxy (Role A)
@@ -163,11 +164,11 @@ GRANT USAGE ON SEQUENCE guestbook_id_seq TO tangguh_app;
 | Port dipublikasikan | `SRV_IP:80` dan `SRV_IP:8404` (`SRV_IP:443` hanya setelah F-2.7) |
 | Mode dan algoritma | `mode http`, `balance roundrobin` |
 | Health check | `GET /health`, harapan status 200 |
-| Interval dan ambang | `inter 2s fall 3 rise 2`, `timeout check 1s` |
+| Interval dan ambang | `inter 2s fall 3 rise 2`, `timeout check 1s`; `fastinter 1s` dan `downinter 1s` setelah check gagal (nilai di [architecture.md §3.2](../architecture.md#32-parameter-operasional)) |
 | Retry | `retries 2`, `option redispatch` |
 | IP klien asli | `option forwardfor` |
 | Resolusi nama | `resolvers` mengarah ke DNS Docker (`127.0.0.11:53`). Server memakai `init-addr none` (tanpa `libc`, sesuai saran dokumentasi HAProxy agar resolusi saat init tidak bercampur dengan resolusi DNS saat runtime) sehingga HAProxy tetap start walau backend belum ada dan mengenali container yang dibuat ulang |
-| Statistik | `bind :8404`, URI `/stats`, autentikasi lewat `userlist` dengan hash kata sandi (lihat di bawah) |
+| Statistik | `bind :8404`, URI `/stats`, pengguna `admin`, autentikasi lewat `userlist` dengan hash kata sandi (lihat di bawah). Runtime API di `/var/lib/haproxy/admin.sock` di dalam container (hanya lewat `docker exec`) |
 | Halaman 503 | `errorfile 503 /usr/local/etc/haproxy/errors/503-tangguh.http` (v1.1) |
 
 **Kata sandi statistik.** HAProxy tidak dapat membaca file rahasia saat runtime. Role A menaruh kata sandi biasa di `/etc/tangguh/secrets/stats_password` (untuk login admin) dan hash crypt-nya di `/etc/tangguh/secrets/stats.env` sebagai `STATS_PASSWORD_HASH='$6$...'` (tanda kutip tunggal agar `$` tidak diinterpolasi Compose). Container memuatnya lewat `env_file`, dan konfigurasi merujuk `"${STATS_PASSWORD_HASH}"`. Karena `docker inspect` menampilkan variabel lingkungan, nilai ini hanya aman di lingkungan lab (konstrain C-7); hash, bukan kata sandi, yang tampil.
@@ -225,8 +226,10 @@ Docker memasang aturan iptables sendiri untuk port yang dipublikasikan, sehingga
 | `db_admin_password` | `root:root` | 0400 | entrypoint PostgreSQL (berjalan sebagai root sebelum menurunkan hak) |
 | `stats_password` | `root:docker` | 0640 | admin (grup `docker`), untuk login halaman statistik |
 | `stats.env` | `root:docker` | 0640 | Docker CLI milik admin saat `docker compose up` (`env_file`) |
+| `/etc/tangguh/tls/tangguh.crt` | `root:root` | 0644 | HAProxy (F-2.7), di-mount per file |
+| `/etc/tangguh/tls/tangguh.key` | `root:99` | 0440 | HAProxy (UID/GID 99 di image resmi), di-mount sebagai `tangguh.crt.key` |
 
-- Sertifikat TLS self-signed (F-2.7) dibuat oleh skrip Role A ke `/etc/tangguh/tls/` (`tangguh.crt`, `tangguh.key`). Kunci privat tidak pernah masuk repository; `.gitignore` memblokir `*.key` dan `*.pem`.
+- Sertifikat TLS self-signed (F-2.7) dibuat oleh `configs/network/tls/make-selfsigned-cert.sh` (Role A) ke `/etc/tangguh/tls/` (`tangguh.crt`, `tangguh.key`). Kunci privat tidak pernah masuk repository; `.gitignore` memblokir `*.key` dan `*.pem`.
 - Versi image dikunci di `compose/versions.env` (Role B) dengan variabel berisi referensi image lengkap beserta tag, yaitu `BIND9_IMAGE`, `HAPROXY_IMAGE`, `POSTGRES_IMAGE`, dan `PHP_APACHE_IMAGE`; tag `latest` dilarang. CI membaca berkas ini untuk memvalidasi konfigurasi.
 - Setiap layanan punya runbook `docs/runbooks/<layanan>.md` dan konfigurasi final di `configs/<role>/`.
 - Semua container memakai `restart: unless-stopped` dan `logging` driver `json-file` dengan `max-size: "10m"` dan `max-file: "3"`.
@@ -242,7 +245,10 @@ tangguh/
 │   └── archive/               # read-only
 ├── compose/
 │   ├── versions.env           # Role B: pin versi image
-│   ├── network/compose.yaml   # Role A: dns, haproxy
+│   ├── network/
+│   │   ├── compose.yaml       # Role A: dns, haproxy
+│   │   ├── compose.tls.yaml   # Role A: override HTTPS (F-2.7)
+│   │   └── site.env           # Role A: salinan nilai A.1 untuk Compose dan skrip uji
 │   ├── data-web/
 │   │   ├── compose.yaml       # Role C: db, backend1, backend2 (kontrak final)
 │   │   ├── compose.dev.yaml   # Role C: override M1..IG-2 (nama -dev, tanpa tangguh_front)
@@ -250,15 +256,15 @@ tangguh/
 │   └── stubs/compose.stub.yaml  # Role A: dummy backend1/backend2
 ├── docker/web/Dockerfile      # Role C: image tangguh-web
 ├── configs/
-│   ├── network/               # Role A: bind/, haproxy/
+│   ├── network/               # Role A: bind/, haproxy/, tls/ (skrip sertifikat)
 │   ├── platform/              # Role B: exports, ufw, DOCKER-USER, systemd drop-in, sshd
 │   └── data-web/              # Role C: postgres/ (pg_hba, init), apache/
 ├── app/                       # Role C: aplikasi PHP (isinya menjadi akar /srv/web)
 ├── scripts/bootstrap-host.sh  # Role B
-├── tests/                     # Role A: smoke-test.sh, skrip failover dan beban, docs/
+├── tests/                     # Role A: smoke, failover, recreate, distribusi, beban, DNS, TLS, config; lib/, docs/
 ├── tools/
 │   ├── inventory.sh           # Role B
-│   └── stubs/                 # Role A: dummy_backend.py
+│   └── stubs/                 # Role A: dummy-backend.cfg (stub di image HAProxy)
 └── evidence/                  # keluaran inventaris, tangkapan layar (tanpa rahasia)
 ```
 
@@ -286,5 +292,6 @@ Aturan:
 
 | Tag | Tanggal | Perubahan |
 |---|---|---|
-| `contracts-v1.0` | belum | Dibekukan pada M0 setelah variabel A.1 diisi dengan nilai VM nyata. |
+| `contracts-v1.0` | belum | Dibekukan pada M0 setelah variabel A.1 dikonfirmasi. |
+| 1.3-rc | 1 Des 2026 | A.1: `SRV_IP` = `10.33.109.83` (VPS kampus), `SUBNET` sementara `10.33.109.0/24`, `CLIENT_IP` TBD. A.6: `fastinter`/`downinter`, pengguna statistik `admin`, runtime API. A.5: nama field form buku tamu dan format log. A.8: pemilik dan mode berkas TLS, berkas baru Role A di pohon repository. Menunggu persetujuan Role B dan C. |
 | 1.2-rc | 20 Nov 2026 | Dipindah dari Lampiran A PRD. Perubahan: port 443 (F-2.7); `name:` eksplisit untuk jaringan dan volume; pembuat `pgdata`; peran `postgres` dan `db_admin_password`, `pg_hba` dengan `local peer`, klien uji; pemilik dan mode file rahasia; `stats.env` berisi hash; `init-addr none`; `conntrack` dan persistensi `DOCKER-USER`; varian Debian dan OPcache; redirect `303`; kunci TLS di luar repository; rotasi log; A.9 namespace dan mode pengembangan; `nfs-common`; nama drop-in systemd mengikuti `project_name`. |

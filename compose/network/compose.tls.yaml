@@ -1,0 +1,19 @@
+# HTTPS override for haproxy (F-2.7, v1.1). Use only after F-2.7 is activated and Role B
+# allows 443 in DOCKER-USER (Service Contract A.7):
+#
+#   docker compose -p tangguh-network \
+#     --env-file compose/versions.env --env-file compose/network/site.env \
+#     -f compose/network/compose.yaml -f compose/network/compose.tls.yaml up -d
+#
+# The certificate and key are created by configs/network/tls/make-selfsigned-cert.sh
+# in /etc/tangguh/tls (never in the repository). HAProxy looks for the key next to the
+# certificate as "<crt>.key", so the key is mounted under that name.
+services:
+  haproxy:
+    environment:
+      TANGGUH_TLS: "1"
+    ports:
+      - "${SRV_IP}:443:443"
+    volumes:
+      - ${TANGGUH_TLS_DIR:-/etc/tangguh/tls}/tangguh.crt:/etc/haproxy-tls/tangguh.crt:ro,z
+      - ${TANGGUH_TLS_DIR:-/etc/tangguh/tls}/tangguh.key:/etc/haproxy-tls/tangguh.crt.key:ro,z
