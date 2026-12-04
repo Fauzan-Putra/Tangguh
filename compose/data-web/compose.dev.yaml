@@ -1,0 +1,22 @@
+# Development mode override for Role C (M1 through IG-2).
+# Uses -dev container names and detaches backends from tangguh_front so they
+# do not collide with Role A stubs on the shared Docker daemon.
+# Contract reference: docs/contracts/service-contract.md (A.9), ADR-0007.
+
+services:
+  backend1:
+    container_name: backend1-dev
+    networks:
+      tangguh_front: !reset null
+      default: {}
+      tangguh_data: {}
+
+  backend2:
+    container_name: backend2-dev
+    networks:
+      tangguh_front: !reset null
+      default: {}
+      tangguh_data: {}
+
+networks:
+  tangguh_front: !reset null

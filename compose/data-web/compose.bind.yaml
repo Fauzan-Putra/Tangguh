@@ -1,0 +1,21 @@
+# Local bind-mount override for Role C (M1 before IG-2 NFS cut-over).
+# Replaces the NFS volume web_content with a read-only bind mount of app/.
+# Contract reference: docs/contracts/service-contract.md (A.3, A.9), ADR-0007.
+
+services:
+  backend1:
+    volumes: !override
+      - type: bind
+        source: ../../app
+        target: /var/www/lab
+        read_only: true
+
+  backend2:
+    volumes: !override
+      - type: bind
+        source: ../../app
+        target: /var/www/lab
+        read_only: true
+
+volumes:
+  web_content: !reset null
