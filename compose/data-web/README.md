@@ -9,7 +9,8 @@ Spesifikasi: [Service Contract A.1](../../docs/contracts/service-contract.md#a1-
 - Jaringan Docker `tangguh_front` dan `tangguh_data` (subnet sesuai A.1).
 - Volume Docker `pgdata` (`external: true`).
 - Berkas rahasia di `/etc/tangguh/secrets/` (`db_admin_password`, `db_password`) dengan pemilik dan izin sesuai A.8.
-- Berkas `compose/versions.env` berisi `POSTGRES_IMAGE` dan `PHP_APACHE_IMAGE`.
+- Berkas `compose/versions.env` berisi `POSTGRES_IMAGE` dan `PHP_APACHE_IMAGE` (serta `WEB_IMAGE_TAG` bila disetel).
+- Berkas `compose/network/site.env` berisi `SRV_IP` sesuai Service Contract A.1.
 
 ## Mode Penggunaan Bertahap ([ADR-0007](../../docs/adr/0007-parallel-work-stubs-dev-mode.md))
 
@@ -24,7 +25,8 @@ Seluruh perintah dijalankan dari akar repository dengan `-p tangguh-data-web`:
 Contoh menjalankan mode M1 (dengan build image `tangguh-web`):
 
 ```bash
-docker compose --env-file compose/versions.env -p tangguh-data-web \
+docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+  -p tangguh-data-web \
   -f compose/data-web/compose.yaml \
   -f compose/data-web/compose.dev.yaml \
   -f compose/data-web/compose.bind.yaml \
@@ -33,17 +35,20 @@ docker compose --env-file compose/versions.env -p tangguh-data-web \
 
 ## Validasi Konfigurasi
 
-Validasi ketiga kombinasi berkas Compose (sama seperti job `compose` di CI):
+Validasi ketiga kombinasi berkas Compose:
 
 ```bash
-docker compose --env-file compose/versions.env -p tangguh-data-web \
+docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+  -p tangguh-data-web \
   -f compose/data-web/compose.yaml config -q
 
-docker compose --env-file compose/versions.env -p tangguh-data-web \
+docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+  -p tangguh-data-web \
   -f compose/data-web/compose.yaml \
   -f compose/data-web/compose.dev.yaml config -q
 
-docker compose --env-file compose/versions.env -p tangguh-data-web \
+docker compose --env-file compose/versions.env --env-file compose/network/site.env \
+  -p tangguh-data-web \
   -f compose/data-web/compose.yaml \
   -f compose/data-web/compose.dev.yaml \
   -f compose/data-web/compose.bind.yaml config -q
@@ -53,5 +58,5 @@ docker compose --env-file compose/versions.env -p tangguh-data-web \
 
 - Skrip di [configs/data-web/postgres/init/](../../configs/data-web/postgres/init/02-schema-and-grants.sql) hanya berjalan otomatis saat volume `pgdata` masih kosong.
 - Administrasi database dijalankan lewat `docker exec -u postgres db ...` (autentikasi `peer` di socket lokal sesuai [pg_hba.conf](../../configs/data-web/postgres/pg_hba.conf)).
-- Alamat server NFS pada `web_content` membaca `${SRV_IP:-192.168.10.10}`. Jika opsi NFS berubah setelah volume dibuat, hapus dan buat ulang hanya volume `web_content` (bukan `pgdata`).
+- Alamat server NFS pada `web_content` wajib berasal dari `SRV_IP` di `compose/network/site.env` (`${SRV_IP:?set SRV_IP (compose/network/site.env)}`). Jika opsi NFS berubah setelah volume dibuat, koordinasikan dengan tim sesuai [CONTRIBUTING §6](../../CONTRIBUTING.md#6-aturan-vm-bersama) sebelum menghapus dan membuat ulang hanya volume `web_content` (bukan `pgdata`).
 - Jangan menjalankan `docker volume rm pgdata` atau perintah destruktif global di VM bersama ([CONTRIBUTING §6](../../CONTRIBUTING.md#6-aturan-vm-bersama)).

@@ -2,9 +2,9 @@
 # Contract reference: docs/contracts/service-contract.md (A.1, A.3, A.4, A.5, A.8, A.9).
 #
 # Usage from repository root:
-#   M1 (dev + bind): docker compose --env-file compose/versions.env -p tangguh-data-web -f compose/data-web/compose.yaml -f compose/data-web/compose.dev.yaml -f compose/data-web/compose.bind.yaml up -d
-#   IG-2 (dev + NFS): docker compose --env-file compose/versions.env -p tangguh-data-web -f compose/data-web/compose.yaml -f compose/data-web/compose.dev.yaml up -d
-#   IG-3+ (final):    docker compose --env-file compose/versions.env -p tangguh-data-web -f compose/data-web/compose.yaml up -d
+#   M1 (dev + bind):  docker compose --env-file compose/versions.env --env-file compose/network/site.env -p tangguh-data-web -f compose/data-web/compose.yaml -f compose/data-web/compose.dev.yaml -f compose/data-web/compose.bind.yaml up -d
+#   IG-2 (dev + NFS): docker compose --env-file compose/versions.env --env-file compose/network/site.env -p tangguh-data-web -f compose/data-web/compose.yaml -f compose/data-web/compose.dev.yaml up -d
+#   IG-3+ (final):    docker compose --env-file compose/versions.env --env-file compose/network/site.env -p tangguh-data-web -f compose/data-web/compose.yaml up -d
 
 x-logging: &default-logging
   driver: json-file
@@ -60,7 +60,7 @@ services:
       - db_admin_password
       - db_password
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
       - ../../configs/data-web/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
       - ../../configs/data-web/postgres/init:/docker-entrypoint-initdb.d:ro
     networks:
@@ -102,7 +102,7 @@ volumes:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=${SRV_IP:-192.168.10.10},nfsvers=4,ro,hard,actimeo=1"
+      o: "addr=${SRV_IP:?set SRV_IP (compose/network/site.env)},nfsvers=4,ro,hard,actimeo=1"
       device: ":/srv/web"
 
 secrets:

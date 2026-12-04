@@ -109,10 +109,13 @@ Dokumen lain (PRD, kontrak, ADR, konfigurasi, skrip uji) harus memakai angka dar
 
 | Area | Item | Nilai | Catatan |
 |---|---|---|---|
-| HAProxy | Health check | `GET /health`, harapan 200; `inter 2s`, `fall 3`, `rise 2`, `timeout check 1s` | Deteksi DOWN terburuk ≈ 3 × 2 s + 1 s = 7 s, di bawah target 10 s |
-| HAProxy | Timeout | `connect 2s`, `client 30s`, `server 30s` | |
+| HAProxy | Health check | `GET /health` HTTP/1.1, harapan 200; `inter 2s`, `fastinter 1s`, `downinter 1s`, `fall 3`, `rise 2`, `timeout check 1s` | Deteksi DOWN terukur maks 5,8 s, UP maks 3,8 s (UG-A lokal, 5 percobaan); target 10 s |
+| HAProxy | Timeout | `connect 1s`, `client 30s`, `server 30s`, `http-request 10s`, `http-keep-alive 2s` | `connect 1s` mempercepat retry ke backend yang mati |
 | HAProxy | Retry | `retries 2`, `option redispatch` | Request yang gagal tersambung diteruskan ulang ke backend lain |
-| HAProxy | Resolusi nama | `timeout resolve 1s`, `resolve_retries 3` | Pemulihan setelah container dibuat ulang ≤ 10 s (AC-2.2.4) |
+| HAProxy | Resolusi nama | `timeout resolve 1s`, `resolve_retries 3`, `hold nx/refused/timeout/other 30s` | IP baru dipakai ≤ 1 s (AC-2.2.4); hold 30 s membuat health check, bukan resolver, yang menentukan DOWN |
+| HAProxy | Statistik | `stats refresh 2s`; pengguna `admin` | |
+| HAProxy | Bobot default | `BACKEND1_WEIGHT=1`, `BACKEND2_WEIGHT=1` | Uji 3:1 lewat runtime API (AC-2.5.1) |
+| TLS (v1.1) | Versi minimum, umur sertifikat | TLS 1.2; self-signed EC P-256, 825 hari | F-2.7, NFR-3.8 |
 | DNS | TTL record | 300 s | |
 | DNS | SOA serial | `YYYYMMDDNN` | Naikkan setiap mengubah zona |
 | NFS | Opsi mount | `ro`, `hard`, `actimeo=1`, `nfsvers=4` | `actimeo=1` membatasi cache atribut menjadi 1 detik |
@@ -136,8 +139,9 @@ Angka awal untuk F-6.8; ganti dengan hasil ukur setelah spesifikasi VM diketahui
 
 | Container | `mem_limit` usulan |
 |---|---|
-| `dns` | 128m |
-| `haproxy` | 128m |
+| `dns` | 128m (diterapkan) |
+| `haproxy` | 128m (diterapkan) |
+| stub `backend1`, `backend2` | 64m (diterapkan) |
 | `backend1`, `backend2` | 256m masing-masing |
 | `db` | 512m |
 | Total container | ≈ 1,3 GB, di luar kebutuhan OS, NFS server, dan cache NFS |
@@ -245,8 +249,9 @@ Lihat tabel perilaku di [PRD §6.4](PRD-tangguh.md#64-perilaku-saat-komponen-gag
 
 | Mode | Perintah (ilustrasi) | Dipakai oleh | Periode |
 |---|---|---|---|
-| Stub | `docker compose -p tangguh-stubs -f compose/stubs/compose.stub.yaml up -d` | Role A | M1 |
-| Role A | `docker compose -p tangguh-network -f compose/network/compose.yaml up -d` | Role A | M1 dan seterusnya |
+| Stub | `docker compose -p tangguh-stubs --env-file compose/versions.env -f compose/stubs/compose.stub.yaml up -d` | Role A | M1 |
+| Role A | `docker compose -p tangguh-network --env-file compose/versions.env --env-file compose/network/site.env -f compose/network/compose.yaml up -d` | Role A | M1 dan seterusnya |
+| Role A, HTTPS | `... -f compose/network/compose.yaml -f compose/network/compose.tls.yaml up -d` | Role A | Setelah F-2.7 aktif |
 | Role C, M1 | `docker compose -p tangguh-data-web -f compose.yaml -f compose.dev.yaml -f compose.bind.yaml up -d` | Role C | M1 |
 | Role C, IG-2 | `... -f compose.yaml -f compose.dev.yaml up -d` | Role C | IG-2 |
 | Role C, terintegrasi | `... -f compose.yaml up -d` | Role C | IG-3 dan seterusnya |

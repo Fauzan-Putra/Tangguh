@@ -1,0 +1,47 @@
+# Stub stack (Role A, WB-A2). Two dummy containers named backend1/backend2 on tangguh_front,
+# so HAProxy can be tested before Role C delivers the real backends (PRD §11.3).
+# They publish NO host ports (Service Contract A.9). Stop this stack at IG-3.
+#
+#   docker compose -p tangguh-stubs --env-file compose/versions.env \
+#     -f compose/stubs/compose.stub.yaml up -d
+name: tangguh-stubs
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-dummy: &dummy
+  image: ${HAPROXY_IMAGE:?set HAPROXY_IMAGE (compose/versions.env)}
+  command: ["haproxy", "-f", "/usr/local/etc/haproxy/haproxy.cfg"]
+  restart: unless-stopped
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 64m
+  logging: *default-logging
+  networks: [tangguh_front]
+  volumes:
+    # ",z" relabels for SELinux hosts (e.g. Fedora laptops); it is ignored where SELinux is off.
+    - ../../tools/stubs/dummy-backend.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro,z
+
+services:
+  backend1:
+    <<: *dummy
+    container_name: backend1
+    hostname: backend1
+    environment:
+      BACKEND_NAME: backend-1
+
+  backend2:
+    <<: *dummy
+    container_name: backend2
+    hostname: backend2
+    environment:
+      BACKEND_NAME: backend-2
+
+networks:
+  tangguh_front:
+    external: true
+    name: tangguh_front
