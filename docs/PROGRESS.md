@@ -35,19 +35,26 @@ Aturan:
 **Selesai**
 - [Role C] Revisi PR #4 (WB-C3): mengubah mount volume `pgdata` di `compose/data-web/compose.yaml` dari `/var/lib/postgresql/data` menjadi `/var/lib/postgresql` agar kompatibel lintas versi PostgreSQL (≤ 17 maupun 18+), dan menyinkronkan branch `feat/postgres-db-setup` dengan `main`.
 - [Role C] Revisi PR #5 (WB-C4): mengganti opsi volume NFS `web_content` menjadi `addr=${SRV_IP:?set SRV_IP (compose/network/site.env)}`, menambahkan `--env-file compose/network/site.env` pada semua contoh perintah di `compose/data-web/README.md`, `docs/runbooks/web-app.md`, dan `docs/runbooks/postgres.md`, serta memperbarui contoh IP `X-Forwarded-For` di `web-app.md` ke `10.33.109.50`.
+- [Role A] Review PR Role C: #2, #3, #6 di-approve dan di-merge (konflik `PROGRESS.md` dan `docs/runbooks/README.md` diselesaikan); #4 dan #5 diminta revisi (mount `pgdata` untuk PostgreSQL 18+, `SRV_IP` volume NFS). Simulasi IG-3 lokal: smoke test 10 PASS, failover 100% HTTP 200.
+- [Role A] Survei VPS read-only ([issue #7](https://github.com/Fauzan-Putra/Tangguh/issues/7#issuecomment-7397915561)): Ubuntu 24.04.5, 2 core, 7,8 GiB, 30 GB kosong, Docker Hub terjangkau, Docker belum ada, UFW inactive, port 53/80/8404 di `SRV_IP` kosong, Tailscale aktif, akun bersama `a2-6`.
+- [Role A] Forwarder Bind9 diisi DNS kampus `10.13.10.13` dan `172.16.30.10` (F-1.3), keduanya diuji dari VPS.
 
 **Keputusan + alasan**
 - Mount `pgdata:/var/lib/postgresql` — image PostgreSQL ≤ 17 menyimpan data di subdirektori `data/` dan PostgreSQL 18+ di subdirektori per versi di dalam `/var/lib/postgresql`, sehingga satu konfigurasi berjalan di semua versi.
 - Opsi NFS `addr=${SRV_IP:?set SRV_IP (compose/network/site.env)}` — gagal cepat bila `site.env` tidak disertakan, mencegah volume `web_content` diam-diam terbentuk dengan IP default lama.
+- `SUBNET` diusulkan menjadi daftar `10.33.192.0/20,10.33.109.0/24` (Service Contract 1.4-rc) — laptop anggota mendapat `10.33.203.28/20`, di luar `10.33.109.0/24`, sehingga ACL DNS dan `DOCKER-USER` akan menolak klien uji sendiri. Usulan awal `10.33.0.0/16` dibatalkan setelah review Role B: belum dikonfirmasi kampus dan membuka resolver serta port 80/8404 untuk seluruh `/16` (BR-7).
 
 **Blocker**
 - `compose/versions.env` (WB-B1), jaringan `tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` masih menunggu penyelesaian WB-B1 di VPS — Role B — dibutuhkan untuk uji UG-C penuh di VPS.
 - `compose/versions.env` (WB-B1), jaringan `tangguh_front`/`tangguh_data`, volume `pgdata`, dan direktori `/etc/tangguh/secrets/` masih menunggu penyelesaian WB-B1 di VPS — Role B — dibutuhkan untuk uji UG-C penuh di VPS.
 - Job `compose` di `.github/workflows/ci.yml` perlu meneruskan `--env-file compose/network/site.env` saat memvalidasi `compose/data-web/compose.yaml` begitu `compose/versions.env` tersedia — Role A — dibutuhkan agar CI lulus validasi `${SRV_IP:?...}`.
+- Persetujuan Service Contract 1.4-rc — Role B dan C.
+- Subnet klien lain (mis. Wi-Fi gedung lain) — tim — ditambahkan ke `SUBNET` lewat change request bila dibutuhkan.
 
 **Berikutnya**
 - [Role C] Setelah PR #4 di-merge, ubah base PR #5 ke `main` dan terapkan revisi `SRV_IP` (`compose/network/site.env`) serta pembaruan contoh perintah di README & runbook.
 - [Role C] Setelah PR #4 di-merge, ubah base PR #5 ke `main` agar CI berjalan, lalu jalankan gate UG-C di VPS setelah WB-B1 selesai.
+- [Role B] WB-B1 di VPS; sebelum `ufw enable`, izinkan SSH dari jaringan laptop anggota dan dari `tailscale0`.
 
 ---
 

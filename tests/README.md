@@ -17,7 +17,7 @@ Pemilik: **Role A**. Skrip uji yang dijalankan terhadap stub (UG-A) dan terhadap
 
 ## Nilai yang dipakai
 
-- `SRV_IP`, `SUBNET`, `CLIENT_IP` dibaca dari `compose/network/site.env` (salinan Service Contract A.1). Ganti sementara dengan variabel lingkungan, mis. `SRV_IP=... tests/dns-test.sh`, atau `SITE_ENV=<berkas lain>`.
+- `SRV_IP`, `SUBNET` (daftar CIDR dipisah koma), `CLIENT_IP` dibaca dari `compose/network/site.env` (salinan Service Contract A.1). Ganti sementara dengan variabel lingkungan, mis. `SRV_IP=... tests/dns-test.sh`, atau `SITE_ENV=<berkas lain>`.
 - `EXPECTED_A` (default `SRV_IP`): IP yang harus dijawab record A. `WWW_IP`: alamat untuk HTTP bila berbeda dengan jawaban DNS (uji lokal).
 - `STATS_PASSWORD_FILE` (default `/etc/tangguh/secrets/stats_password`). Kata sandi dikirim ke curl lewat stdin, tidak lewat argumen.
 - Ambang (10 s, 99%, 45–55%, p95 1 s) dari [architecture.md §3](../docs/architecture.md#3-angka-kunci-single-source-of-truth).
@@ -31,7 +31,7 @@ Skrip yang menghentikan container (`failover`, `recreate`, `load --compare`) men
 Di laptop, pakai alamat loopback agar tidak bentrok dengan layanan lain, lalu jalankan stub dan stack Role A:
 
 ```bash
-printf 'SRV_IP=127.0.0.2\nSUBNET=10.33.109.0/24\nCLIENT_IP=\n' > /tmp/site-local.env
+printf 'SRV_IP=127.0.0.2\nSUBNET=10.33.192.0/20,10.33.109.0/24\nCLIENT_IP=\n' > /tmp/site-local.env
 export SITE_ENV=/tmp/site-local.env EXPECTED_A=10.33.109.83 WWW_IP=127.0.0.2
 tests/smoke-test.sh --mode stub
 ```
