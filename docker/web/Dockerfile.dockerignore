@@ -1,0 +1,5 @@
+# Restrict Docker build context to files needed by tangguh-web.
+# Site content in app/ must not be baked into the image (BR-1, Service Contract A.5).
+*
+!configs/data-web/apache/
+!configs/data-web/apache/**

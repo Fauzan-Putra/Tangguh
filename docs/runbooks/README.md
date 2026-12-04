@@ -9,8 +9,9 @@ Runbook adalah langkah operasional yang dapat diulang oleh anggota lain tanpa be
 | [bootstrap-host.md](bootstrap-host.md) | Role B | Draft, dijalankan di M0 |
 | `nfs.md` | Role B | Belum dibuat (WB-B8) |
 | `firewall.md` | Role B | Belum dibuat (WB-B8) |
-| `dns.md` | Role A | Belum dibuat (WB-A7) |
-| `haproxy.md` | Role A | Belum dibuat (WB-A7) |
+| [dns.md](dns.md) | Role A | Draft, diuji di UG-A lokal |
+| [haproxy.md](haproxy.md) | Role A | Draft, diuji di UG-A lokal (termasuk stub dan HTTPS) |
+| [demo.md](demo.md) | Role A | Draft skrip demo dan gladi (F-7.3) |
 | `postgres.md` | Role C | Belum dibuat (WB-C7) |
 | `web-app.md` | Role C | Belum dibuat (WB-C7) |
 

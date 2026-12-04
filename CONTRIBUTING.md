@@ -88,7 +88,7 @@ Workflow [ci.yml](.github/workflows/ci.yml) menjalankan job di bawah; job agrega
 | Konfigurasi Bind9 | `configs/network/bind/` | `named-checkconf`, `named-checkzone` di container pinned |
 | Tautan dokumen | `*.md` | `tests/docs/check_links.py` (berkas dan anchor internal) |
 
-Langkah yang berkas targetnya belum ada dilewati otomatis. Repo ini private; jika gitleaks menemukan secret, PR tidak boleh di-merge. Jika secret sudah sempat ter-push, **rotasi secret itu segera** (menghapus commit saja tidak cukup) lalu catat di PROGRESS.md.
+Langkah yang berkas targetnya belum ada dilewati otomatis. Repo ini **public** (sejak 1 Des 2026, agar branch protection tersedia); siapa pun dapat membaca seluruh riwayat commit. Jika gitleaks atau secret scanning GitHub menemukan secret, PR tidak boleh di-merge. Jika secret sudah sempat ter-push, **rotasi secret itu segera** (menghapus commit saja tidak cukup) lalu catat di PROGRESS.md.
 
 Pemeriksaan yang butuh VM (uji AC, failover, reboot) dijalankan manual dan hasilnya dilampirkan di PR atau `evidence/`.
 
@@ -198,10 +198,10 @@ Sebuah item (fitur, perbaikan, atau perubahan konfigurasi) dianggap selesai jika
 
 Setelah repository GitHub dibuat dan role di-assign (M0):
 
-- [ ] Visibilitas **private**. Tambahkan ketiga anggota sebagai collaborator.
-- [ ] Branch protection untuk `main`: wajib PR, minimal 1 approval, wajib status check `ci-ok` (job agregat workflow CI) lulus, tolak force push dan penghapusan branch, wajib branch up to date, dan code owner review.
-- [ ] Hanya izinkan **squash merge**; aktifkan "Automatically delete head branches".
-- [ ] Aktifkan **secret scanning** dan **push protection**.
+- [x] Visibilitas **public** (1 Des 2026). Ketiga anggota sudah menjadi collaborator.
+- [x] Branch protection untuk `main`: wajib PR, minimal 1 approval, approval lama gugur saat ada commit baru, wajib status check `ci-ok` (job agregat workflow CI) lulus, wajib branch up to date, wajib semua percakapan review diselesaikan, code owner review, tolak force push dan penghapusan branch. Aturan juga berlaku untuk admin, jadi pemilik repository tidak dapat meng-approve atau merge PR-nya sendiri tanpa reviewer lain.
+- [x] Hanya izinkan **squash merge**; "Automatically delete head branches" aktif.
+- [x] **Secret scanning** dan **push protection** aktif.
 - [ ] Isi `.github/CODEOWNERS` dengan username GitHub anggota.
 - [ ] Label: `role-a`, `role-b`, `role-c`, `contract`, `blocker`, `ai-assisted`.
 - [ ] Setelah M0: buat tag `prd-v1.0` dan `contracts-v1.0`, ubah status ADR menjadi `Accepted`.
