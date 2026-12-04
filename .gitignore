@@ -6,6 +6,8 @@
 *.pfx
 secrets/
 tls/
+# Role A cert tooling (script only; *.key/*.pem/*.crt stay ignored)
+!configs/network/tls/
 .env
 .env.*
 !.env.example

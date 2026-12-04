@@ -61,12 +61,12 @@ jobs:
 
       - name: Run shellcheck on all scripts
         run: |
-          mapfile -d '' files < <(find scripts tools tests -type f -name '*.sh' -print0 2>/dev/null)
+          mapfile -d '' files < <(find scripts tools tests configs -type f -name '*.sh' -print0 2>/dev/null)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "Belum ada skrip shell, dilewati."
             exit 0
           fi
-          shellcheck "${files[@]}"
+          shellcheck -x "${files[@]}"
 
   dockerfile:
     name: Dockerfile (hadolint)
@@ -114,8 +114,8 @@ jobs:
             docker compose --env-file "$ENVF" "$@" config -q
           }
 
-          [ -f compose/network/compose.yaml ] && check -p tangguh-network -f compose/network/compose.yaml
-          [ -f compose/stubs/compose.stub.yaml ] && check -p tangguh-stubs -f compose/stubs/compose.stub.yaml
+          # compose/network and compose/stubs (Role A) are validated by tests/config-test.sh
+          # in the "configs" job, together with compose/network/site.env.
 
           D=compose/data-web
           if [ -f "$D/compose.yaml" ]; then
@@ -135,39 +135,15 @@ jobs:
           fi
 
   configs:
-    name: Konfigurasi (HAProxy dan Bind9)
+    name: Konfigurasi Role A (Bind9, HAProxy, Compose)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Validate HAProxy and Bind9 configuration
-        run: |
-          set -euo pipefail
-          if [ ! -f compose/versions.env ]; then
-            echo "compose/versions.env belum ada, dilewati."
-            exit 0
-          fi
-          set -a; . compose/versions.env; set +a
-
-          if [ -f configs/network/haproxy/haproxy.cfg ]; then
-            echo "==> haproxy -c"
-            docker run --rm \
-              -e STATS_PASSWORD_HASH='$6$ci$placeholder' \
-              -v "$PWD/configs/network/haproxy:/usr/local/etc/haproxy:ro" \
-              "$HAPROXY_IMAGE" haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
-          else
-            echo "configs/network/haproxy/haproxy.cfg belum ada, dilewati."
-          fi
-
-          if [ -f configs/network/bind/named.conf ]; then
-            echo "==> named-checkconf -z"
-            docker run --rm --entrypoint named-checkconf \
-              -v "$PWD/configs/network/bind:/etc/bind:ro" \
-              "$BIND9_IMAGE" -z /etc/bind/named.conf
-          else
-            echo "configs/network/bind/named.conf belum ada, dilewati."
-          fi
+      - name: Static and image-based checks
+        # Image-based checks are skipped until compose/versions.env exists (Role B, M0).
+        run: tests/config-test.sh
 
   ci-ok:
     name: ci-ok
