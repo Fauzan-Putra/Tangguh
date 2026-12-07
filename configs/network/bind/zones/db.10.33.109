@@ -1,4 +1,4 @@
-; Reverse zone for SUBNET 10.33.109.0/24 (F-1.2).
+; Reverse zone for the SRV_IP segment 10.33.109.0/24 (F-1.2).
 ; Bump the serial (YYYYMMDDNN) on every change.
 $TTL 300
 @       IN  SOA ns1.tangguh.internal. hostmaster.tangguh.internal. (

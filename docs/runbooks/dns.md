@@ -12,7 +12,7 @@
 | Berkas | Isi |
 |---|---|
 | `configs/network/bind/named.conf` | Opsi server, ACL rekursi, zona forward dan reverse |
-| `configs/network/bind/acl.conf` | ACL `lab` = `SUBNET` (A.1) |
+| `configs/network/bind/acl.conf` | ACL `lab` = rentang di `SUBNET` (A.1), satu baris per rentang |
 | `configs/network/bind/forwarders.conf` | DNS upstream kampus (F-1.3); kosong = rekursi dari root |
 | `configs/network/bind/zones/db.tangguh.internal` | Record A `ns1`, `www`, `stats`, `nfs` = `SRV_IP` |
 | `configs/network/bind/zones/db.10.33.109` | Zona reverse `109.33.10.in-addr.arpa` (PTR `SRV_IP` → `ns1`) |
