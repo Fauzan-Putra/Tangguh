@@ -63,7 +63,7 @@ Breaking change: tambahkan `!` (misalnya `feat(contracts)!: rename tangguh_front
 
 ### 4.1 CODEOWNERS
 
-File `.github/CODEOWNERS` diisi pemilik repository **setelah role di-assign** (M0, OQ-5). Template ada di berkas itu (dikomentari). Pemetaan:
+File `.github/CODEOWNERS` sudah diisi sesuai penugasan role (OQ-5, 7 Des 2026): A = `@Fauzan-Putra`, B = `@Rejica`, C = `@jikra911`. GitHub otomatis meminta review dari pemilik path yang diubah. Pemetaan:
 
 | Path | Pemilik (role) |
 |---|---|
@@ -100,7 +100,15 @@ Tiga role memakai satu VM dan satu Docker daemon. Nama container, jaringan, volu
 
 **Selalu sebut project.** Setiap perintah Compose memakai `-p tangguh-network`, `-p tangguh-stubs`, atau `-p tangguh-data-web` yang sesuai dengan role-mu, dan hanya menyentuh stack-mu.
 
-**Working tree.** Setiap anggota memakai working tree sendiri (mis. `~/tangguh` di home masing-masing). Jangan mengedit file di working tree anggota lain; perubahan masuk lewat git.
+**Working tree.** Setiap anggota memakai working tree sendiri. Jangan mengedit file di working tree anggota lain; perubahan masuk lewat git.
+
+**Akun VPS bersama.** VPS kampus hanya menyediakan satu akun, `a2-6`, yang dipakai ketiga anggota. Aturan tambahannya:
+
+- Satu clone per role di home `a2-6`: `~/tangguh-a` (Role A), `~/tangguh-b` (Role B), `~/tangguh-c` (Role C). Hanya jalankan stack milikmu dari clone milikmu.
+- Kode dan konfigurasi diubah di laptop, lewat PR. Clone di VPS hanya `git pull` (branch `main` atau branch PR yang sedang diuji), tidak di-commit atau di-push dari VPS.
+- Rahasia jangan diketik di baris perintah (riwayat shell `a2-6` dipakai bersama). Masukkan nilai lewat berkas atau prompt, atau awali perintah dengan spasi bila `HISTCONTROL=ignorespace`.
+- Password `sudo` hanya dipegang anggota, tidak diberikan ke AI agent. Perintah `sudo` dijalankan anggota sendiri.
+- Sebelum menjalankan perintah yang memengaruhi seluruh VPS (lihat tabel di bawah dan jendela uji global), umumkan di grup dan pastikan tidak ada anggota lain yang sedang menguji.
 
 **Dilarang** tanpa persetujuan tertulis seluruh tim (grup chat) dan catatan di PROGRESS.md:
 
@@ -109,7 +117,7 @@ Tiga role memakai satu VM dan satu Docker daemon. Nama container, jaringan, volu
 | `docker system prune`, `docker volume prune`, `docker network prune`, `docker image prune -a` | Menghapus sumber daya role lain |
 | `docker rm -f $(docker ps -aq)`, `docker stop $(docker ps -q)` | Menghentikan container role lain |
 | `docker compose down -v` pada stack yang memakai volume bernama, `docker volume rm pgdata`, `docker volume rm web_content` | Menghapus data PostgreSQL atau konfigurasi volume |
-| `ufw reset`, `ufw disable`, `iptables -F`, `iptables -X`, `nft flush ruleset` | Menghapus aturan firewall dan aturan Docker |
+| `ufw reset`, `ufw disable`, `iptables -F`, `iptables -X`, `nft flush ruleset` | Menghapus aturan firewall dan aturan Docker. Pengecualian: skrip Role B di `configs/platform/` boleh mengosongkan dan mengisi ulang chain `DOCKER-USER` saja |
 | `systemctl restart docker`, `systemctl stop nfs-server`, `exportfs -ua`, `reboot` | Memengaruhi semua container dan semua role |
 | `chown -R` atau `chmod -R` pada `/srv/web` atau `/etc/tangguh` | Merusak kontrak izin |
 | Mengubah atau menampilkan isi `/etc/tangguh/secrets/*` di terminal bersama atau tangkapan layar | Kebocoran rahasia |

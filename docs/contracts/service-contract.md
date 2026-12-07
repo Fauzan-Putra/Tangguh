@@ -230,7 +230,7 @@ Docker memasang aturan iptables sendiri untuk port yang dipublikasikan, sehingga
 | `/etc/tangguh/tls/tangguh.key` | `root:99` | 0440 | HAProxy (UID/GID 99 di image resmi), di-mount sebagai `tangguh.crt.key` |
 
 - Sertifikat TLS self-signed (F-2.7) dibuat oleh `configs/network/tls/make-selfsigned-cert.sh` (Role A) ke `/etc/tangguh/tls/` (`tangguh.crt`, `tangguh.key`). Kunci privat tidak pernah masuk repository; `.gitignore` memblokir `*.key` dan `*.pem`.
-- Versi image dikunci di `compose/versions.env` (Role B) dengan variabel berisi referensi image lengkap beserta tag, yaitu `BIND9_IMAGE`, `HAPROXY_IMAGE`, `POSTGRES_IMAGE`, dan `PHP_APACHE_IMAGE`; tag `latest` dilarang. CI membaca berkas ini untuk memvalidasi konfigurasi.
+- Versi image dikunci di `compose/versions.env` (Role B) dengan variabel berisi referensi image lengkap beserta tag, yaitu `BIND9_IMAGE`, `HAPROXY_IMAGE`, `POSTGRES_IMAGE`, dan `PHP_APACHE_IMAGE`; tag `latest` dilarang. Berkas yang sama memuat `WEB_IMAGE_TAG` (tag image `tangguh-web` yang dibangun dari `docker/web/Dockerfile`, mis. `0.1.0`). Nilainya dinaikkan Role C lewat PR setiap kali image web berubah. CI membaca berkas ini untuk memvalidasi konfigurasi.
 - Setiap layanan punya runbook `docs/runbooks/<layanan>.md` dan konfigurasi final di `configs/<role>/`.
 - Semua container memakai `restart: unless-stopped` dan `logging` driver `json-file` dengan `max-size: "10m"` dan `max-file: "3"`.
 
