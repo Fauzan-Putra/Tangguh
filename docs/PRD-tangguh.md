@@ -674,6 +674,11 @@ R = Responsible (mengerjakan), A = Accountable (memutuskan/approve), C = Consult
 | Algoritma balancing? | Round-robin sebagai default; weighted sebagai Should. | A.6 |
 | Akses NFS untuk backend? | Read-only. | BR-2, A.3 |
 | Jumlah role? | 3 role dengan batas kepemilikan dan stub per ketergantungan. | §11 |
+| Spesifikasi VPS dan akses (OQ-2)? | VPS kampus VMware: Ubuntu 24.04.5 LTS, 2 core, 7,8 GiB RAM, disk 40 GB (30 GB kosong). Satu akun bersama `a2-6` dengan `sudo` (pakai password) dan grup `docker`. Survei 4 Des 2026. | [issue #7](https://github.com/Fauzan-Putra/Tangguh/issues/7), C-1, CONTRIBUTING §6 |
+| Akses internet ke registry (OQ-3)? | Ya. Docker Hub dan arsip Ubuntu terjangkau dari VPS; koneksi ke Docker Hub sempat putus sesaat, jadi image dicadangkan dengan `docker save` (R-4). | issue #7 |
+| Repository Git (OQ-4)? | Ya: `github.com/Fauzan-Putra/Tangguh`, **public** (agar branch protection tersedia), dengan gitleaks dan secret scanning. | CONTRIBUTING §5, §11 |
+| Sumber Docker Engine (OQ-7)? | Repositori apt resmi Docker; terpasang Engine 29.10.1 dan Compose v5.8.1 (4 Des 2026). | issue #7, runbook bootstrap |
+| Docker di laptop dan AI agent (OQ-8)? | Ya. Unit Gate A dan uji gabungan A+C dijalankan di Docker laptop anggota. AI agent berjalan di laptop, tidak memegang password `sudo` VPS; perintah `sudo` dijalankan anggota. | AGENTS.md, CONTRIBUTING §6, §10 |
 | Siapa memegang tiap role (OQ-5)? | A: Fauzan (`@Fauzan-Putra`), B: Rejica (`@Rejica`), C: Dzikra (`@jikra911`). Diputuskan 7 Des 2026. | §11.1, `.github/CODEOWNERS` |
 
 ### 16.2 Masih terbuka
@@ -681,12 +686,7 @@ R = Responsible (mengerjakan), A = Accountable (memutuskan/approve), C = Consult
 | ID | Pertanyaan | Pemilik keputusan | Target | Default sementara |
 |---|---|---|---|---|
 | OQ-1 | Target selesai (tanggal presentasi dan pengumpulan laporan) | Tim | M0 | Asumsi 8 hari kerja efektif ([§12](#12-milestones)) |
-| OQ-2 | Spesifikasi VM (CPU, RAM, disk), versi Ubuntu, akses sudo dan grup `docker` per anggota | Tim | M0 | Asumsi cukup untuk 5 container + NFS; batas memori ditentukan setelah spesifikasi diketahui |
-| OQ-3 | Apakah VM punya akses internet ke registry image (dan apakah terkena batas pull)? | Role B | M0 | Ya; semua image ditarik di M0 dan dicadangkan dengan `docker save` |
-| OQ-4 | Memakai repository Git untuk konfigurasi dan dokumen? | Tim | M0 | Ya, repository privat; jika tidak, folder bersama |
 | OQ-6 | Format laporan (template atau format tertentu) | Role A | M3 | Ikuti template yang tersedia, jika ada |
-| OQ-7 | Sumber instalasi Docker Engine (repositori resmi Docker atau paket Ubuntu) | Role B | M0 | Repositori resmi Docker; versi dicatat di runbook |
-| OQ-8 | Apakah anggota dapat menjalankan Docker di laptop sendiri untuk Unit Gate A dan C (mengurangi tabrakan di VM)? Di mana AI agent anggota berjalan dan bagaimana aksesnya ke VM? | Tim | M0 | Ya bila memungkinkan; VM dipakai untuk bootstrap, NFS, firewall, dan Integration Gate. AI agent berjalan di laptop anggota, bukan di VM, kecuali pemilik role mengizinkan ([AGENTS.md](../AGENTS.md)) |
 
 ## 17. Glossary
 

@@ -207,10 +207,11 @@ Sebuah item (fitur, perbaikan, atau perubahan konfigurasi) dianggap selesai jika
 Setelah repository GitHub dibuat dan role di-assign (M0):
 
 - [x] Visibilitas **public** (1 Des 2026). Ketiga anggota sudah menjadi collaborator.
-- [x] Branch protection untuk `main`: wajib PR, minimal 1 approval, approval lama gugur saat ada commit baru, wajib status check `ci-ok` (job agregat workflow CI) lulus, wajib branch up to date, wajib semua percakapan review diselesaikan, code owner review, tolak force push dan penghapusan branch. Aturan juga berlaku untuk admin, jadi pemilik repository tidak dapat meng-approve atau merge PR-nya sendiri tanpa reviewer lain.
+- [x] Branch protection untuk `main`: wajib PR, minimal 1 approval, approval lama gugur saat ada commit baru, wajib status check `ci-ok` (job agregat workflow CI) lulus, wajib branch up to date, wajib semua percakapan review diselesaikan, tolak force push dan penghapusan branch. Aturan juga berlaku untuk admin, jadi pemilik repository tidak dapat meng-approve atau merge PR-nya sendiri tanpa reviewer lain.
+- [x] Opsi "Require review from Code Owners" **dimatikan** (7 Des 2026). GitHub tidak menghitung penulis PR sebagai code owner, sehingga PR yang hanya mengubah path milik penulisnya akan terkunci. CODEOWNERS tetap aktif untuk meminta review otomatis dari pemilik path; aturan [§4](#4-pull-request) "perubahan di file role lain di-review pemiliknya" dijalankan lewat permintaan review itu.
 - [x] Hanya izinkan **squash merge**; "Automatically delete head branches" aktif.
 - [x] **Secret scanning** dan **push protection** aktif.
-- [ ] Isi `.github/CODEOWNERS` dengan username GitHub anggota.
+- [x] `.github/CODEOWNERS` diisi username GitHub anggota (PR #10).
 - [ ] Label: `role-a`, `role-b`, `role-c`, `contract`, `blocker`, `ai-assisted`.
 - [ ] Setelah M0: buat tag `prd-v1.0` dan `contracts-v1.0`, ubah status ADR menjadi `Accepted`.
 - [ ] Setelah M5: tag `v1.0.0`.
