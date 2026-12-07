@@ -70,9 +70,17 @@ fi
 ptr="$(dig @"${DNS_SERVER}" +short -x "${REVERSE_IP}")"
 if [[ "${ptr}" == *".${DOMAIN}." ]]; then pass "dig -x ${REVERSE_IP} -> ${ptr} (AC-1.2.1)"; else fail "dig -x ${REVERSE_IP} -> '${ptr}' (AC-1.2.1)"; fi
 
+# True if the IP is inside any range of the comma-separated SUBNET list.
+in_any_subnet() {
+    local ip="$1" net
+    IFS=',' read -r -a _nets <<<"$2"
+    for net in "${_nets[@]}"; do in_subnet "${ip}" "${net}" && return 0; done
+    return 1
+}
+
 # Recursion from inside SUBNET (AC-1.3.1).
 my_ip="$(ip -4 route get "${SRV_IP}" 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')"
-if [[ -n "${my_ip}" ]] && [[ -n "${SUBNET:-}" ]] && in_subnet "${my_ip}" "${SUBNET}" && [[ "${my_ip}" != "${SRV_IP}" ]]; then
+if [[ -n "${my_ip}" ]] && [[ -n "${SUBNET:-}" ]] && in_any_subnet "${my_ip}" "${SUBNET}" && [[ "${my_ip}" != "${SRV_IP}" ]]; then
     st="$(dns_status "${EXTERNAL}" A)"
     if [[ "${st}" == "NOERROR" ]]; then pass "Rekursi dari ${my_ip} (SUBNET): ${EXTERNAL} -> NOERROR (AC-1.3.1)"; else fail "Rekursi dari SUBNET: ${EXTERNAL} -> ${st:-timeout} (AC-1.3.1)"; fi
 else
