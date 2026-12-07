@@ -1,24 +1,39 @@
-# Isi setelah role di-assign (M0, OQ-5). Ganti @role-a, @role-b, @role-c dengan username GitHub.
-# Pemetaan lengkap ada di CONTRIBUTING.md §4.1. Baris yang dikomentari belum aktif.
-#
-# docs/PRD-tangguh.md                    @role-a
-# docs/architecture.md                   @role-a
-# docs/work-breakdown.md                 @role-a
-# docs/adr/                              @role-a
-# docs/contracts/                        @role-a @role-b @role-c
-# CONTRIBUTING.md                        @role-a
-# AGENTS.md                              @role-a
-# .github/                               @role-a
-# compose/network/                       @role-a
-# compose/stubs/                         @role-a
-# configs/network/                       @role-a
-# tools/stubs/                           @role-a
-# tests/                                 @role-a
-# compose/versions.env                   @role-b
-# scripts/                               @role-b
-# configs/platform/                      @role-b
-# tools/inventory.sh                     @role-b
-# compose/data-web/                      @role-c
-# docker/web/                            @role-c
-# configs/data-web/                      @role-c
-# app/                                   @role-c
+# Pemilik path (CONTRIBUTING.md §4.1). Penugasan role (OQ-5, 7 Des 2026):
+#   Role A = @Fauzan-Putra, Role B = @Rejica, Role C = @jikra911
+# Baris yang lebih bawah menang bila beberapa pola cocok.
+
+# Role A: dokumen produk, aturan kerja, CI, DNS/HAProxy, stub, tes
+/docs/                                  @Fauzan-Putra
+/CONTRIBUTING.md                        @Fauzan-Putra
+/AGENTS.md                              @Fauzan-Putra
+/README.md                              @Fauzan-Putra
+/.github/                               @Fauzan-Putra
+/compose/network/                       @Fauzan-Putra
+/compose/stubs/                         @Fauzan-Putra
+/configs/network/                       @Fauzan-Putra
+/tools/stubs/                           @Fauzan-Putra
+/tests/                                 @Fauzan-Putra
+
+# Antarmuka antar-role: perubahan butuh persetujuan semua role
+/docs/contracts/                        @Fauzan-Putra @Rejica @jikra911
+
+# Role B: platform dan storage
+/compose/versions.env                   @Rejica
+/scripts/                               @Rejica
+/configs/platform/                      @Rejica
+/tools/inventory.sh                     @Rejica
+/docs/runbooks/bootstrap-host.md        @Rejica
+/docs/runbooks/nfs.md                   @Rejica
+/docs/runbooks/firewall.md              @Rejica
+
+# Role C: data dan web
+/compose/data-web/                      @jikra911
+/docker/web/                            @jikra911
+/configs/data-web/                      @jikra911
+/app/                                   @jikra911
+/docs/runbooks/postgres.md              @jikra911
+/docs/runbooks/web-app.md               @jikra911
+
+# Bukti uji dan PROGRESS diisi semua role
+/evidence/                              @Fauzan-Putra @Rejica @jikra911
+/docs/PROGRESS.md                       @Fauzan-Putra @Rejica @jikra911

@@ -30,6 +30,26 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-07 (Senin)
+
+**Selesai**
+- [Role A] OQ-5 dijawab: A = Fauzan, B = Rejica, C = Dzikra; PRD §11.1 dan `.github/CODEOWNERS` diisi.
+- [Role A] Aturan akun VPS bersama `a2-6` ditambahkan ke CONTRIBUTING §6; `WEB_IMAGE_TAG` dicatat di Service Contract A.8.
+- [Role A] [Issue #9](https://github.com/Fauzan-Putra/Tangguh/issues/9) untuk Role C: mount `pgdata:/var/lib/postgresql` membuat data PostgreSQL 17 hilang saat `db` dibuat ulang.
+- [Role A] Daftar kerja Role B (versions.env, `configs/platform/`, `bootstrap-host.sh`, `inventory.sh`, runbook) ditulis di [issue #7](https://github.com/Fauzan-Putra/Tangguh/issues/7#issuecomment-7467504910).
+
+**Keputusan + alasan**
+- Clone repo per role di akun bersama (`~/tangguh-a/b/c`) dan perubahan hanya lewat PR dari laptop — VPS hanya menyediakan satu akun, jadi pemisahan dilakukan per folder dan lewat git.
+
+**Blocker**
+- `compose/versions.env` dan konfigurasi platform — Role B — dibutuhkan sebelum stack apa pun dijalankan di VPS.
+- Approve ulang PR #8 — Role B atau C — approval sebelumnya gugur karena merge commit konflik PROGRESS.
+
+**Berikutnya**
+- [Role A] Setelah PR #8 dan PR ini di-merge: tag `prd-v1.0` dan `contracts-v1.0`, status ADR menjadi `Accepted`.
+
+---
+
 ## 2026-12-04 (Jumat)
 
 **Selesai**

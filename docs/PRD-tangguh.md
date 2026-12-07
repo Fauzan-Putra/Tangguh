@@ -10,7 +10,7 @@
 | Tanggal | 20 November 2026 |
 | Status | Release candidate, belum di-freeze |
 | Konteks | Proyek semester praktikum Administrasi dan Manajemen Jaringan |
-| Pemilik dokumen | Role A (Network & Traffic Engineer), nama anggota TBD |
+| Pemilik dokumen | Role A (Network & Traffic Engineer): Fauzan (`@Fauzan-Putra`) |
 | Dokumen pendamping | [Service Contract](contracts/service-contract.md), [Arsitektur](architecture.md), [ADR](adr/README.md), [Work Breakdown](work-breakdown.md) |
 | Tim | 3 anggota, 3 role (lihat [§11](#11-roles--ownership)) |
 | Target selesai | TBD (lihat OQ-1 di [§16.2](#162-masih-terbuka)) |
@@ -498,15 +498,15 @@ flowchart LR
 
 ## 11. Roles & Ownership
 
-Tiga role, masing-masing memiliki satu stack/area sendiri sehingga pekerjaan dapat berjalan paralel. Kolom "Orang" diisi pada M0.
+Tiga role, masing-masing memiliki satu stack/area sendiri sehingga pekerjaan dapat berjalan paralel. Kolom "Orang" diisi pada M0 (OQ-5, dijawab 7 Des 2026).
 
 ### 11.1 Role
 
 | Role | Orang | Tanggung jawab utama | Layanan dan artefak |
 |---|---|---|---|
-| **A — Network & Traffic Engineer** | TBD | Container `dns` (Bind9) dan `haproxy` (balancing, health check, statistik, 503, TLS), smoke test, uji failover dan beban, pimpinan integrasi, pemilik PRD dan change control, kompilasi laporan | `compose/network/`; `configs/network/`; `tests/`; `compose/stubs/` |
-| **B — Platform & Storage Engineer** | TBD | Bootstrap host (Docker, Compose, jaringan Docker, IP statis, rahasia), NFS Server native dan spesifikasi volume NFS, UFW + `DOCKER-USER`, hardening SSH, boot order, backup konten (rsync + cron), skrip inventaris | `scripts/bootstrap-host.sh`; `configs/platform/`; `tools/inventory.sh` |
-| **C — Data & Web Engineer** | TBD | Container `db` (PostgreSQL: skema, hak akses, `pg_hba`, backup `pg_dump`), container `backend1`/`backend2`, image `tangguh-web`, aplikasi PHP demo (halaman utama, `/health`, buku tamu) | `compose/data-web/`; `docker/web/`; `configs/data-web/`; `app/` |
+| **A — Network & Traffic Engineer** | Fauzan (`@Fauzan-Putra`) | Container `dns` (Bind9) dan `haproxy` (balancing, health check, statistik, 503, TLS), smoke test, uji failover dan beban, pimpinan integrasi, pemilik PRD dan change control, kompilasi laporan | `compose/network/`; `configs/network/`; `tests/`; `compose/stubs/` |
+| **B — Platform & Storage Engineer** | Rejica (`@Rejica`) | Bootstrap host (Docker, Compose, jaringan Docker, IP statis, rahasia), NFS Server native dan spesifikasi volume NFS, UFW + `DOCKER-USER`, hardening SSH, boot order, backup konten (rsync + cron), skrip inventaris | `scripts/bootstrap-host.sh`; `configs/platform/`; `tools/inventory.sh` |
+| **C — Data & Web Engineer** | Dzikra (`@jikra911`) | Container `db` (PostgreSQL: skema, hak akses, `pg_hba`, backup `pg_dump`), container `backend1`/`backend2`, image `tangguh-web`, aplikasi PHP demo (halaman utama, `/health`, buku tamu) | `compose/data-web/`; `docker/web/`; `configs/data-web/`; `app/` |
 
 ### 11.2 Prinsip Kerja Paralel
 
@@ -674,6 +674,7 @@ R = Responsible (mengerjakan), A = Accountable (memutuskan/approve), C = Consult
 | Algoritma balancing? | Round-robin sebagai default; weighted sebagai Should. | A.6 |
 | Akses NFS untuk backend? | Read-only. | BR-2, A.3 |
 | Jumlah role? | 3 role dengan batas kepemilikan dan stub per ketergantungan. | §11 |
+| Siapa memegang tiap role (OQ-5)? | A: Fauzan (`@Fauzan-Putra`), B: Rejica (`@Rejica`), C: Dzikra (`@jikra911`). Diputuskan 7 Des 2026. | §11.1, `.github/CODEOWNERS` |
 
 ### 16.2 Masih terbuka
 
@@ -683,7 +684,6 @@ R = Responsible (mengerjakan), A = Accountable (memutuskan/approve), C = Consult
 | OQ-2 | Spesifikasi VM (CPU, RAM, disk), versi Ubuntu, akses sudo dan grup `docker` per anggota | Tim | M0 | Asumsi cukup untuk 5 container + NFS; batas memori ditentukan setelah spesifikasi diketahui |
 | OQ-3 | Apakah VM punya akses internet ke registry image (dan apakah terkena batas pull)? | Role B | M0 | Ya; semua image ditarik di M0 dan dicadangkan dengan `docker save` |
 | OQ-4 | Memakai repository Git untuk konfigurasi dan dokumen? | Tim | M0 | Ya, repository privat; jika tidak, folder bersama |
-| OQ-5 | Penugasan nama anggota ke Role A, B, C | Tim | M0 | TBD |
 | OQ-6 | Format laporan (template atau format tertentu) | Role A | M3 | Ikuti template yang tersedia, jika ada |
 | OQ-7 | Sumber instalasi Docker Engine (repositori resmi Docker atau paket Ubuntu) | Role B | M0 | Repositori resmi Docker; versi dicatat di runbook |
 | OQ-8 | Apakah anggota dapat menjalankan Docker di laptop sendiri untuk Unit Gate A dan C (mengurangi tabrakan di VM)? Di mana AI agent anggota berjalan dan bagaimana aksesnya ke VM? | Tim | M0 | Ya bila memungkinkan; VM dipakai untuk bootstrap, NFS, firewall, dan Integration Gate. AI agent berjalan di laptop anggota, bukan di VM, kecuali pemilik role mengizinkan ([AGENTS.md](../AGENTS.md)) |
