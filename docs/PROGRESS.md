@@ -35,15 +35,16 @@ Aturan:
 **Selesai**
 - [Role A] Perbaikan CI job `Compose (config)`: memuat `compose/network/site.env` sebagai `--env-file` kedua, karena `compose/data-web/compose.yaml` butuh `SRV_IP` untuk alamat server NFS. Kesalahan ini baru terlihat di PR #12 (Role B), karena sebelum `compose/versions.env` ada, job itu dilewati. Dilaporkan Rejica.
 - [Role C] Perbaikan [issue #9](https://github.com/Fauzan-Putra/Tangguh/issues/9) (branch `fix/pgdata-mount-pg17`): mengembalikan mount volume `pgdata` di `compose/data-web/compose.yaml` menjadi `pgdata:/var/lib/postgresql/data`, menambahkan batasan seri PostgreSQL 17 di `compose/data-web/README.md` dan [docs/runbooks/postgres.md](runbooks/postgres.md), serta meralat catatan 2026-12-04.
+- [Role C] WB-C7 (branch `docs/report-role-c`): menulis draf bab laporan Role C di [docs/report/bab-role-c.md](report/bab-role-c.md) dan memperbarui status di [docs/report/README.md](report/README.md).
 
 **Keputusan + alasan**
 - Mount `pgdata:/var/lib/postgresql/data` dengan batasan `POSTGRES_IMAGE` seri 17 — image PostgreSQL 17 mendeklarasikan `VOLUME /var/lib/postgresql/data`; mount ke folder induk `/var/lib/postgresql` menyebabkan Docker membuat volume anonim yang menghilangkan data saat container `db` dibuat ulang (gagal AC-4.1.3). Upgrade ke seri 18+ akan membutuhkan `pg_upgrade` dan perubahan mount ke `/var/lib/postgresql` lewat change request.
 
 **Blocker**
-- Verifikasi AC-4.1.3 di VPS menunggu merge PR #13 (perbaikan CI), PR #12 (`compose/versions.env` & bootstrap), dan PR perbaikan issue #9.
+- Verifikasi AC-4.1.3 dan gate UG-C di VPS menunggu eksekusi WB-B1 di VPS ([issue #7](https://github.com/Fauzan-Putra/Tangguh/issues/7)) — Role B.
 
 **Berikutnya**
-- [Role C] Review, commit, dan buka PR perbaikan issue #9; jalankan verifikasi AC-4.1.3 dan gate UG-C di VPS setelah WB-B1 selesai.
+- [Role C] Buka PR draf bab laporan Role C (`docs/report/bab-role-c.md`); jalankan uji UG-C di VPS (`~/tangguh-c`) begitu WB-B1 selesai dieksekusi di VPS.
 
 ---
 
