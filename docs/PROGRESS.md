@@ -30,6 +30,13 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-08 (Selasa)
+
+**Selesai**
+- [Role A] Perbaikan CI job `Compose (config)`: memuat `compose/network/site.env` sebagai `--env-file` kedua, karena `compose/data-web/compose.yaml` butuh `SRV_IP` untuk alamat server NFS. Kesalahan ini baru terlihat di PR #12 (Role B), karena sebelum `compose/versions.env` ada, job itu dilewati. Dilaporkan Rejica.
+
+---
+
 ## 2026-12-07 (Senin)
 
 **Selesai**
