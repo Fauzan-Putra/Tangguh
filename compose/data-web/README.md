@@ -56,6 +56,7 @@ docker compose --env-file compose/versions.env --env-file compose/network/site.e
 
 ## Catatan Penting
 
+- `POSTGRES_IMAGE` di `compose/versions.env` harus **seri 17** karena volume `pgdata` di-mount ke `/var/lib/postgresql/data` (mount ke `/var/lib/postgresql` pada seri 17 memicu volume anonim yang menghilangkan data saat container dibuat ulang). Naik ke seri 18+ membutuhkan `pg_upgrade` dan perubahan mount ke `/var/lib/postgresql`, serta dikerjakan sebagai change request.
 - Skrip di [configs/data-web/postgres/init/](../../configs/data-web/postgres/init/02-schema-and-grants.sql) hanya berjalan otomatis saat volume `pgdata` masih kosong.
 - Administrasi database dijalankan lewat `docker exec -u postgres db ...` (autentikasi `peer` di socket lokal sesuai [pg_hba.conf](../../configs/data-web/postgres/pg_hba.conf)).
 - Alamat server NFS pada `web_content` wajib berasal dari `SRV_IP` di `compose/network/site.env` (`${SRV_IP:?set SRV_IP (compose/network/site.env)}`). Jika opsi NFS berubah setelah volume dibuat, koordinasikan dengan tim sesuai [CONTRIBUTING §6](../../CONTRIBUTING.md#6-aturan-vm-bersama) sebelum menghapus dan membuat ulang hanya volume `web_content` (bukan `pgdata`).
