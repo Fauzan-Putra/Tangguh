@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 
-set -Eeuo pipefail
-umask 077
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  set -Eeuo pipefail
+  umask 077
+fi
 
 SCRIPT_NAME="${0##*/}"
 readonly SCRIPT_NAME
@@ -111,6 +113,7 @@ cleanup_temp_secret_files() {
   done
 }
 
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
 trap 'on_error "$LINENO"' ERR
 trap on_exit EXIT
 
@@ -170,7 +173,7 @@ while (($#)); do
       ;;
   esac
 done
-
+fi
 require_root() {
   [[ $EUID -eq 0 ]] || die "Run as root or with sudo."
 }
@@ -519,8 +522,14 @@ validate_docker_apt_repository() {
       die "Existing Docker APT .sources components must be exactly stable."
     [[ "$architectures_value" == "$architecture" ]] ||
       die "Existing Docker APT .sources architecture conflicts with $architecture."
-    [[ "$signed_by_value" == "$keyring" ]] ||
-      die "Existing Docker APT .sources Signed-By must be exactly $keyring."
+    case "$signed_by_value" in
+      /etc/apt/keyrings/docker.gpg|/etc/apt/keyrings/docker.asc)
+        keyring="$signed_by_value"
+        ;;
+      *)
+        die "Existing Docker APT .sources Signed-By must point to a supported Docker keyring."
+        ;;
+    esac
   else
     local source_line_count source_line
     source_line_count=0
@@ -530,8 +539,17 @@ validate_docker_apt_repository() {
       source_line="${source_line%"${source_line##*[![:space:]]}"}"
       [[ -z "$source_line" || "$source_line" == "#"* ]] && continue
       source_line_count=$((source_line_count + 1))
-      [[ "$source_line" =~ ^deb\ \[arch=$architecture\ signed-by=/etc/apt/keyrings/docker\.gpg\]\ https://download\.docker\.com/linux/ubuntu\ $codename\ stable$ ]] ||
-        die "Malformed legacy Docker APT source or conflicting repository/keyring option."
+      case "$source_line" in
+        "deb [arch=$architecture signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $codename stable")
+          keyring="/etc/apt/keyrings/docker.gpg"
+          ;;
+        "deb [arch=$architecture signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $codename stable")
+          keyring="/etc/apt/keyrings/docker.asc"
+          ;;
+        *)
+          die "Malformed legacy Docker APT source or conflicting repository/keyring option."
+          ;;
+      esac
     done <"$repository_file"
     [[ "$source_line_count" -eq 1 ]] ||
       die "Docker APT .list must contain exactly one active Docker repository entry."
@@ -549,8 +567,14 @@ validate_docker_apt_repository() {
   [[ "$DOCKER_GPG_FINGERPRINT" =~ ^[0-9A-Fa-f]{40}$|^[0-9A-Fa-f]{64}$ ]] ||
     die "Unresolved requirement: set TANGGUH_DOCKER_GPG_FINGERPRINT to the official Docker APT signing fingerprint obtained from Docker's official documentation or a verifiable source."
 
-  fingerprint_output="$(gpg --batch --no-options --with-colons --import-options show-only --import "$keyring" 2>/dev/null)" ||
+  local gnupg_home
+  gnupg_home="$(mktemp -d)" ||
+    die "Could not create temporary GnuPG home."
+  if ! fingerprint_output="$(gpg --homedir "$gnupg_home" --batch --no-options --with-colons --import-options show-only --import "$keyring" 2>/dev/null)"; then
+    rm -rf -- "$gnupg_home"
     die "Docker APT repository keyring cannot be parsed as an OpenPGP keyring."
+  fi
+  rm -rf -- "$gnupg_home"
   primary_count="$(awk -F: '$1=="pub"{count++} END{print count+0}' <<<"$fingerprint_output")"
   [[ "$primary_count" == "1" ]] ||
     die "Docker APT repository keyring must contain exactly one primary public key."
@@ -568,7 +592,7 @@ validate_docker_apt_repository() {
 }
 
 validate_docker_keyring() {
-  local keyring="/etc/apt/keyrings/docker.gpg"
+  local keyring="${1:-/etc/apt/keyrings/docker.gpg}"
   local fingerprint_output primary_fingerprint primary_count
 
   [[ -e "$keyring" ]] || return 1
@@ -579,8 +603,14 @@ validate_docker_keyring() {
   [[ "$DOCKER_GPG_FINGERPRINT" =~ ^[0-9A-Fa-f]{40}$|^[0-9A-Fa-f]{64}$ ]] ||
     die "Unresolved requirement: set TANGGUH_DOCKER_GPG_FINGERPRINT to the official Docker APT signing fingerprint obtained from Docker's official documentation or a verifiable source."
 
-  fingerprint_output="$(gpg --batch --no-options --with-colons --import-options show-only --import "$keyring" 2>/dev/null)" ||
+  local gnupg_home
+  gnupg_home="$(mktemp -d)" ||
+    die "Could not create temporary GnuPG home."
+  if ! fingerprint_output="$(gpg --homedir "$gnupg_home" --batch --no-options --with-colons --import-options show-only --import "$keyring" 2>/dev/null)"; then
+    rm -rf -- "$gnupg_home"
     die "Existing Docker APT keyring cannot be parsed as an OpenPGP keyring."
+  fi
+  rm -rf -- "$gnupg_home"
   primary_count="$(awk -F: '$1=="pub"{count++} END{print count+0}' <<<"$fingerprint_output")"
   [[ "$primary_count" == "1" ]] ||
     die "Existing Docker APT keyring must contain exactly one primary public key."
@@ -752,8 +782,13 @@ install_docker() {
     fi
     validate_docker_apt_repository "$codename" "$architecture"
   else
+    if [[ ! -e "$keyring" && ! -L "$keyring" ]] &&
+       [[ -e /etc/apt/keyrings/docker.asc || -L /etc/apt/keyrings/docker.asc ]]; then
+      keyring="/etc/apt/keyrings/docker.asc"
+    fi
+
     if [[ -e "$keyring" || -L "$keyring" ]]; then
-      validate_docker_keyring
+      validate_docker_keyring "$keyring"
     else
       install -d -m 0755 /etc/apt/keyrings
       local key_tmp
@@ -1306,4 +1341,6 @@ main() {
   printf 'AC-6.1.1 and AC-6.1.2 require the documented VM verification steps; directory creation and active-IP preflight do not alone fully satisfy AC-6.1.3.\n'
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
