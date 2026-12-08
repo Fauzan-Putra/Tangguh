@@ -567,8 +567,14 @@ validate_docker_apt_repository() {
   [[ "$DOCKER_GPG_FINGERPRINT" =~ ^[0-9A-Fa-f]{40}$|^[0-9A-Fa-f]{64}$ ]] ||
     die "Unresolved requirement: set TANGGUH_DOCKER_GPG_FINGERPRINT to the official Docker APT signing fingerprint obtained from Docker's official documentation or a verifiable source."
 
-  fingerprint_output="$(gpg --batch --no-options --with-colons --import-options show-only --import "$keyring" 2>/dev/null)" ||
+  local gnupg_home
+  gnupg_home="$(mktemp -d)" ||
+    die "Could not create temporary GnuPG home."
+  if ! fingerprint_output="$(gpg --homedir "$gnupg_home" --batch --no-options --with-colons --import-options show-only --import "$keyring" 2>/dev/null)"; then
+    rm -rf -- "$gnupg_home"
     die "Docker APT repository keyring cannot be parsed as an OpenPGP keyring."
+  fi
+  rm -rf -- "$gnupg_home"
   primary_count="$(awk -F: '$1=="pub"{count++} END{print count+0}' <<<"$fingerprint_output")"
   [[ "$primary_count" == "1" ]] ||
     die "Docker APT repository keyring must contain exactly one primary public key."
@@ -597,8 +603,14 @@ validate_docker_keyring() {
   [[ "$DOCKER_GPG_FINGERPRINT" =~ ^[0-9A-Fa-f]{40}$|^[0-9A-Fa-f]{64}$ ]] ||
     die "Unresolved requirement: set TANGGUH_DOCKER_GPG_FINGERPRINT to the official Docker APT signing fingerprint obtained from Docker's official documentation or a verifiable source."
 
-  fingerprint_output="$(gpg --batch --no-options --with-colons --import-options show-only --import "$keyring" 2>/dev/null)" ||
+  local gnupg_home
+  gnupg_home="$(mktemp -d)" ||
+    die "Could not create temporary GnuPG home."
+  if ! fingerprint_output="$(gpg --homedir "$gnupg_home" --batch --no-options --with-colons --import-options show-only --import "$keyring" 2>/dev/null)"; then
+    rm -rf -- "$gnupg_home"
     die "Existing Docker APT keyring cannot be parsed as an OpenPGP keyring."
+  fi
+  rm -rf -- "$gnupg_home"
   primary_count="$(awk -F: '$1=="pub"{count++} END{print count+0}' <<<"$fingerprint_output")"
   [[ "$primary_count" == "1" ]] ||
     die "Existing Docker APT keyring must contain exactly one primary public key."
