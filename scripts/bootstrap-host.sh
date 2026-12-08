@@ -1068,7 +1068,26 @@ check_docker_resource_conflicts() {
     done
   done
 
-  while read -r route_cidr _; do
+  # Routes on Tangguh-owned Docker bridges are expected during idempotent reruns.
+  # Their subnets are verified separately by create_or_verify_network.
+  local -A own_bridges=()
+  local own_name own_id own_bridge route_cidr route_rest route_dev
+
+  for own_name in "$FRONT_NETWORK" "$DATA_NETWORK"; do
+    if own_id="$(docker network inspect --format '{{.Id}}' "$own_name" 2>/dev/null)"; then
+      own_bridge="$(docker network inspect --format '{{index .Options "com.docker.network.bridge.name"}}' "$own_name")"
+      if [[ -z "$own_bridge" || "$own_bridge" == "<no value>" ]]; then
+        own_bridge="br-${own_id:0:12}"
+      fi
+      own_bridges["$own_bridge"]=1
+    fi
+  done
+
+  while read -r route_cidr route_rest; do
+    route_dev="$(awk '{for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit }}' <<<"$route_rest")"
+    if [[ -n "$route_dev" && -n "${own_bridges[$route_dev]:-}" ]]; then
+      continue
+    fi
     [[ "$route_cidr" == *"/"* ]] || continue
     validate_cidr "$route_cidr" || continue
     if cidrs_overlap "$route_cidr" "$FRONT_SUBNET"; then
