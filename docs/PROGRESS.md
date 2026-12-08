@@ -44,16 +44,24 @@ Aturan:
 - [Role A] Aturan akun VPS bersama `a2-6` ditambahkan ke CONTRIBUTING §6; `WEB_IMAGE_TAG` dicatat di Service Contract A.8.
 - [Role A] [Issue #9](https://github.com/Fauzan-Putra/Tangguh/issues/9) untuk Role C: mount `pgdata:/var/lib/postgresql` membuat data PostgreSQL 17 hilang saat `db` dibuat ulang.
 - [Role A] Daftar kerja Role B (versions.env, `configs/platform/`, `bootstrap-host.sh`, `inventory.sh`, runbook) ditulis di [issue #7](https://github.com/Fauzan-Putra/Tangguh/issues/7#issuecomment-7467504910).
+- [Role B] WB-B1: implementasi tersedia di [scripts/bootstrap-host.sh](../scripts/bootstrap-host.sh), [compose/versions.env](../compose/versions.env), [runbook bootstrap](runbooks/bootstrap-host.md), dan entri ini di `docs/PROGRESS.md`. Validasi lokal `bash -n`, ShellCheck, dan `git diff --check` lulus untuk perubahan terlacak; skrip dan `compose/versions.env` masih untracked sehingga tidak tercakup oleh `git diff --check`.
 
 **Keputusan + alasan**
 - Clone repo per role di akun bersama (`~/tangguh-a/b/c`) dan perubahan hanya lewat PR dari laptop — VPS hanya menyediakan satu akun, jadi pemisahan dilakukan per folder dan lewat git.
+- Arsip image yang sudah ada dipertahankan agar tidak tertimpa; skrip belum memeriksa apakah isinya sesuai dengan pin image terbaru.
 
 **Blocker**
-- `compose/versions.env` dan konfigurasi platform — Role B — dibutuhkan sebelum stack apa pun dijalankan di VPS.
+- [Role B] Eksekusi WB-B1 dan verifikasi VM masih pending; AC-6.1.1 (Docker Engine dan Compose v2 tanpa `sudo` untuk setiap anggota yang disetujui), AC-6.1.2 (jaringan `tangguh_front`, `tangguh_data` dan volume `pgdata` sesuai kontrak), serta AC-6.1.3 (`SRV_IP` aktif dan owner/mode direktori secrets/TLS sesuai kontrak) belum dinyatakan lulus.
+- [Role B] Pull empat image upstream yang di-pin serta pembuatan dan verifikasi backup image di VM masih pending; jangan menganggap pemeriksaan ini sudah dilakukan.
+- [Role B / pemilik VM] Nilai jaringan Service Contract 1.4-rc masih menunggu persetujuan Role B dan C; gateway, interface, dan satu DNS upstream yang dipilih perlu dikonfirmasi sebelum eksekusi.
+- [Role B / pemilik VM] Akun VM bersama adalah `a2-6` (CONTRIBUTING §6); persetujuan keanggotaan grup `docker` tetap pending sampai daftar persis user yang berwenang untuk `TANGGUH_TEAM_USERS` dikonfirmasi.
+- [Role B] `TANGGUH_DOCKER_GPG_FINGERPRINT` harus diberikan saat eksekusi dari sumber resmi Docker yang dapat diverifikasi; jangan menebak atau mengarang fingerprint.
+- [Role B] Jika arsip image sudah ada, isinya belum diverifikasi terhadap pin terbaru; verifikasi manual di VM tetap diperlukan.
 - Approve ulang PR #8 — Role B atau C — approval sebelumnya gugur karena merge commit konflik PROGRESS.
 
 **Berikutnya**
 - [Role A] Setelah PR #8 dan PR ini di-merge: tag `prd-v1.0` dan `contracts-v1.0`, status ADR menjadi `Accepted`.
+- [Role B] Konfirmasi input dan persetujuan yang masih pending, jalankan WB-B1 hanya pada VM yang disetujui, lalu catat hasil AC-6.1.1 sampai AC-6.1.3 serta pull dan verifikasi backup image.
 
 ---
 

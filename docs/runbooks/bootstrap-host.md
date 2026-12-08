@@ -2,163 +2,113 @@
 
 | Atribut | Nilai |
 |---|---|
-| Pemilik | Role B (nama TBD) |
-| Kapan | Hari 1 (M0), sebelum kerja paralel dimulai |
-| Butuh | Akses `sudo` ke VM; akses internet ke registry image (OQ-3); nilai `SRV_IP`, `SUBNET`, gateway, dan DNS upstream dari dosen/lab |
+| Pemilik | Role B |
+| Kapan | M0, setelah input dan persetujuan tersedia |
+| Butuh | Akses `sudo` ke VM Ubuntu; akses ke Docker APT dan registry; nilai jaringan yang disetujui |
 | Mencakup | WB-B1, F-6.1, AC-6.1.1 sampai AC-6.1.3 |
-| Hasil dicatat di | [PROGRESS.md](../PROGRESS.md) entri hari M0 |
+| Hasil dicatat di | [PROGRESS.md](../PROGRESS.md) |
 
-Runbook ini menjadi dasar `scripts/bootstrap-host.sh`. Setelah langkah berjalan, ubah menjadi skrip yang idempotent dan uji ulang pada VM bersih (NFR-5.2). Jangan menulis rahasia ke file di dalam repo, ke grup chat, atau ke shell history.
+Runbook ini memakai implementasi yang ada di `scripts/bootstrap-host.sh`. Jalankan dari root clone repository, dalam jendela yang disetujui tim karena skrip memasang paket, mengaktifkan layanan, mengubah keanggotaan grup, dan membuat sumber daya Docker bernama. Jangan jalankan sebelum seluruh input wajib dikonfirmasi.
 
-**Aturan keras:** langkah di sini hanya menyentuh host dan sumber daya kontrak. Jangan menjalankan perintah global destruktif ([CONTRIBUTING §6](../../CONTRIBUTING.md#6-aturan-vm-bersama)).
+Skrip memverifikasi konfigurasi IP yang sudah ada; skrip **tidak** mengatur IP statis, gateway, DNS host, firewall, export NFS, atau file sertifikat/kunci TLS. Jangan menjalankan perintah global destruktif pada VM bersama ([CONTRIBUTING §6](../../CONTRIBUTING.md#6-aturan-vm-bersama)).
 
----
+## 0. Persiapan dan input
 
-## 0. Persiapan
+- [ ] Pastikan persetujuan untuk Service Contract 1.4-rc sudah diperoleh. Nilai A.1 yang tercatat saat ini adalah `SRV_IP=10.33.109.83`, `SUBNET=10.33.192.0/20,10.33.109.0/24`, dan `CLIENT_IP=10.33.203.28`; konfirmasi ulang sebelum dipakai.
+- [ ] Pastikan `SRV_IP` sudah aktif pada interface yang dipilih dan default route memakai gateway yang dikonfirmasi. Atur jaringan melalui prosedur host yang disetujui, terpisah dari skrip ini.
+- [ ] Service Contract A.1 mencatat dua resolver kampus (`10.13.10.13` dan `172.16.30.10`), sedangkan skrip menerima satu `DNS_UPSTREAM`. Pilih satu nilai yang disetujui. Skrip hanya memvalidasi format IPv4; skrip tidak mengatur DNS atau menguji keterjangkauannya.
+- [ ] Konfirmasi daftar persis user yang boleh ditambahkan ke grup `docker`. VM memakai akun bersama `a2-6` ([CONTRIBUTING §6](../../CONTRIBUTING.md#6-aturan-vm-bersama)); keberadaan akun itu tidak menggantikan persetujuan keanggotaan grup. Anggota grup `docker` memiliki hak setara root.
+- [ ] Pastikan `compose/versions.env` ada dan berisi empat referensi upstream serta `WEB_IMAGE_TAG`.
+- [ ] Pastikan tersedia akses jaringan ke Docker APT resmi dan registry image. Arsip image yang sudah ada akan dipertahankan, bukan ditimpa.
 
-- [ ] Nilai variabel [A.1](../contracts/service-contract.md#a1-registry-alamat-jaringan-dan-container) dikonfirmasi: `SRV_IP = ________`, `SUBNET = ________`, `CLIENT_IP = ________`.
-- [ ] Spesifikasi VM dicatat (OQ-2): CPU `__`, RAM `__ GB`, disk `__ GB`, versi Ubuntu `________`.
-- [ ] Nama pengguna ketiga anggota di VM sudah ada dan dapat `sudo` (atau diputuskan lain).
+| Variabel lingkungan | Wajib | Tujuan dan nilai |
+|---|---:|---|
+| `SRV_IP` | Ya | IPv4 server. Nilai A.1 saat ini `10.33.109.83`; harus sudah terpasang pada interface. |
+| `SUBNET` | Ya | Daftar CIDR klien dipisahkan koma. Nilai A.1 saat ini `10.33.192.0/20,10.33.109.0/24`. |
+| `GATEWAY` | Ya | IPv4 gateway yang harus cocok dengan default route interface. Gunakan nilai yang dikonfirmasi di VM. |
+| `DNS_UPSTREAM` | Ya | Satu IPv4 resolver. Pilih nilai A.1 yang disetujui; skrip hanya memvalidasi sintaks. |
+| `NETWORK_INTERFACE` | Ya | Nama interface yang sudah ada dan membawa `SRV_IP`. Konfirmasi di VM. |
+| `TANGGUH_TEAM_USERS` | Ya | Daftar username Linux dipisahkan koma; hanya masukkan user yang disetujui dan sudah ada. |
+| `TANGGUH_DOCKER_GPG_FINGERPRINT` | Ya | Fingerprint kunci primer Docker yang diverifikasi dari sumber resmi; tidak ada nilai default. |
+| `CLIENT_IP` | Tidak | IPv4 klien penguji. Nilai A.1 saat ini `10.33.203.28`; periksa ulang karena dapat berubah. Jika diisi, harus berada dalam salah satu CIDR `SUBNET`. |
+| `TANGGUH_VERSIONS_FILE` | Tidak | Lokasi file pin; default `compose/versions.env`. |
+| `TANGGUH_IMAGE_ARCHIVE` | Tidak | Lokasi arsip absolut; default `/srv/backup/images/tangguh-base-images.tar`. |
 
-```bash
-export SRV_IP="192.168.10.10"        # ganti jika berbeda
-export SUBNET="192.168.10.0/24"
-```
+### Fingerprint Docker
 
-## 1. IP Statis
+Ambil key dari endpoint resmi Docker dan periksa fingerprint kunci primer dengan GnuPG. Langkah ini dapat dilakukan di workstation tepercaya yang memiliki `curl` dan GnuPG; tidak perlu mengubah VM. Cocokkan hasilnya dengan sumber resmi Docker; jangan gunakan nilai dari blog atau mirror yang tidak diverifikasi. Jika fingerprint primer yang berwenang tidak dapat dipastikan, hentikan persiapan dan jangan menebak nilainya.
 
-Contoh netplan (nama antarmuka, gateway, dan DNS upstream diganti sesuai VM). Gunakan `netplan try` agar konfigurasi dibatalkan otomatis jika koneksi SSH terputus.
-
-```yaml
-# /etc/netplan/01-tangguh.yaml
-network:
-  version: 2
-  ethernets:
-    <IFACE>:
-      dhcp4: false
-      addresses: [192.168.10.10/24]
-      routes:
-        - to: default
-          via: <GATEWAY>
-      nameservers:
-        addresses: [<UPSTREAM_DNS>]
-```
+Sumber: [dokumentasi instalasi Docker untuk Ubuntu](https://docs.docker.com/engine/install/ubuntu/) dan [key Docker resmi](https://download.docker.com/linux/ubuntu/gpg) (**verified (sumber resmi)**).
 
 ```bash
-sudo chmod 600 /etc/netplan/01-tangguh.yaml
-sudo netplan try
-ip -4 addr show <IFACE> | grep "$SRV_IP"
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg |
+  gpg --batch --no-options --with-colons --show-keys --fingerprint -
 ```
 
-## 2. Docker Engine dan Compose v2
+Ambil fingerprint kunci primer (bukan fingerprint subkey) setelah verifikasi, lalu set `TANGGUH_DOCKER_GPG_FINGERPRINT` pada perintah eksekusi. Skrip menolak input yang kosong, format yang salah, atau fingerprint yang tidak cocok dengan keyring.
 
-Ikuti dokumentasi resmi untuk Ubuntu (repositori apt resmi Docker, OQ-7): <https://docs.docker.com/engine/install/ubuntu/>. Langkah instalasi berubah antar versi, jadi tidak disalin ke sini.
+## 1. Jalankan skrip
+
+Jalankan dari root clone yang memuat `compose/versions.env`. Ganti placeholder hanya dengan nilai yang telah disetujui. Nilai IP/CIDR pada contoh berasal dari A.1 versi 1.4-rc dan tetap harus dikonfirmasi sebelum digunakan. Hapus baris `CLIENT_IP` jika tidak diperlukan.
 
 ```bash
-docker version
-docker compose version
+sudo env \
+  SRV_IP='10.33.109.83' \
+  SUBNET='10.33.192.0/20,10.33.109.0/24' \
+  GATEWAY='<IPv4 gateway yang dikonfirmasi>' \
+  DNS_UPSTREAM='<satu IPv4 resolver yang disetujui>' \
+  NETWORK_INTERFACE='<nama interface yang dikonfirmasi>' \
+  CLIENT_IP='10.33.203.28' \
+  TANGGUH_TEAM_USERS='<daftar username yang disetujui, dipisahkan koma>' \
+  TANGGUH_DOCKER_GPG_FINGERPRINT='<fingerprint primer yang diverifikasi>' \
+  bash scripts/bootstrap-host.sh
 ```
 
-- [ ] Versi Docker Engine dan Compose dicatat di PROGRESS.md: `Engine ____ / Compose ____`.
+Skrip juga menerima `--srv-ip`, `--subnet`, `--gateway`, `--dns-upstream`, `--interface`, `--team-users`, `--client-ip`, `--versions-file`, dan `--image-archive`. Fingerprint hanya diterima lewat `TANGGUH_DOCKER_GPG_FINGERPRINT`. Jalankan `bash scripts/bootstrap-host.sh --help` untuk ringkasan opsi.
 
-## 3. Akses Pengguna
+## 2. Pemeriksaan jaringan dan paket
 
-```bash
-sudo usermod -aG docker <username>     # ulangi untuk setiap anggota
-# logout dan login ulang, lalu:
-docker version && docker compose version    # harus berhasil tanpa sudo (AC-6.1.1)
-```
+Sebelum perubahan, skrip memeriksa OS Ubuntu, format input, daftar CIDR (termasuk duplikat jaringan), keanggotaan `CLIENT_IP` jika diberikan, IP persis pada `NETWORK_INTERFACE`, dan gateway pada default route interface tersebut. CIDR klien bukan subnet interface server. Skrip tidak menerapkan konfigurasi IP statis.
 
-Anggota grup `docker` setara root di host (C-7); hanya tambahkan anggota tim.
+Untuk Docker, skrip menolak paket yang tidak kompatibel dan instalasi parsial. Jalur host baru hanya berlaku jika kelima paket Docker belum terpasang dan tidak ada binary/service Docker yang sudah ada; skrip memasang prasyarat APT lalu lima paket resmi: `docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin`, dan `docker-compose-plugin`. Pada instalasi lengkap, skrip hanya memverifikasi prasyarat dan paket; tidak memasang atau menaikkan versi paket Docker. Kedua jalur memvalidasi repository/keyring, menjalankan `apt-get update`, dan memastikan versi paket terpasang tersedia dari repository resmi, lalu mengaktifkan layanan Docker. Metadata APT saat ini tidak membuktikan asal historis unduhan paket.
 
-## 4. Paket NFS
+NFS adalah tahap terpisah: skrip menjalankan `apt-get install -y nfs-kernel-server nfs-common` dan mengaktifkan `nfs-kernel-server` pada setiap eksekusi. APT dapat memasang atau memperbarui paket NFS sesuai kandidat repository. Export NFS dikonfigurasi pada WB-B2, bukan oleh skrip ini.
 
-```bash
-sudo apt-get update
-sudo apt-get install -y nfs-kernel-server nfs-common
-```
+## 3. Sumber daya host dan Docker
 
-Konfigurasi export dikerjakan di WB-B2 (runbook `nfs.md`), bukan di M0.
+- Skrip menambahkan hanya user yang disebut di `TANGGUH_TEAM_USERS` ke grup `docker`.
+- Skrip membuat atau memverifikasi `tangguh_front` (`172.30.10.0/24`) dan `tangguh_data` (`172.30.20.0/24`, `internal=true`), lalu membuat atau memverifikasi volume `pgdata`. Subnet Docker ini tetap terpisah dari CIDR klien A.1.
+- Skrip membuat `/etc/tangguh`, `/etc/tangguh/secrets`, dan `/etc/tangguh/tls` dengan owner `root:docker` dan mode `0750`. Skrip tidak membuat atau mengubah isi sertifikat/kunci TLS; file TLS dikerjakan Role A.
+- File rahasia yang belum ada dibuat secara acak. File yang sudah ada tidak ditimpa; skrip menolak symlink dan file non-regular, memeriksa konsistensi pasangan `stats_password`/`stats.env` bila keduanya ada, lalu memastikan owner/mode yang diwajibkan A.8. Jika path tidak aman atau pasangan tidak konsisten, skrip berhenti. Jangan tampilkan atau salin isi file rahasia.
+- Skrip tidak mengatur firewall, export NFS, atau layanan aplikasi.
 
-## 5. Jaringan dan Volume Docker
+## 4. Pin, pull, dan arsip image
 
-Nama dan subnet mengikuti kontrak A.1.
+`compose/versions.env` memuat `BIND9_IMAGE`, `HAPROXY_IMAGE`, `POSTGRES_IMAGE`, `PHP_APACHE_IMAGE`, dan `WEB_IMAGE_TAG`. Empat referensi pertama adalah image upstream yang divalidasi dan ditarik. `WEB_IMAGE_TAG` adalah tag image lokal `tangguh-web` yang dibangun Role C; skrip tidak menarik atau menyimpan image tersebut sebagai image upstream.
 
-```bash
-docker network create --driver bridge --subnet 172.30.10.0/24 tangguh_front
-docker network create --driver bridge --internal --subnet 172.30.20.0/24 tangguh_data
-docker volume create pgdata
-```
+Jika target arsip belum ada, skrip menyimpan empat image upstream dengan `docker save` ke `/srv/backup/images/tangguh-base-images.tar` (atau path `TANGGUH_IMAGE_ARCHIVE`). Jika arsip sudah ada, skrip tetap menarik image yang di-pin, mempertahankan arsip lama, lalu berhenti tanpa membandingkan isi arsip dengan pin saat ini. Arsip baru juga perlu diverifikasi setelah dibuat.
 
-```bash
-docker network inspect tangguh_front tangguh_data \
-  --format '{{.Name}} subnet={{range .IPAM.Config}}{{.Subnet}}{{end}} internal={{.Internal}}'
-docker volume inspect pgdata --format '{{.Name}}'
-```
+## 5. Verifikasi setelah eksekusi
 
-- [ ] `tangguh_data` menunjukkan `internal=true` (AC-6.1.2).
-- [ ] Jika subnet bentrok dengan jaringan yang sudah ada (`ip route`, `docker network ls`), jangan dipaksakan: ubah nilainya di A.1 lewat PR sebelum tag `contracts-v1.0`.
+Jalankan pemeriksaan berikut dan catat hasil aktual di [PROGRESS.md](../PROGRESS.md). Jangan menandai AC sebagai lulus sebelum bukti VM tersedia.
 
-## 6. Direktori dan File Rahasia
+| AC / pemeriksaan | Perintah | Hasil yang diharapkan |
+|---|---|---|
+| AC-6.1.1 | `docker version && docker compose version` sebagai setiap user yang disetujui, tanpa `sudo` | Kedua perintah berhasil setelah sesi login memuat grup `docker`. |
+| AC-6.1.2 | `docker network inspect tangguh_front tangguh_data --format '{{.Name}} subnet={{range .IPAM.Config}}{{.Subnet}}{{end}} internal={{.Internal}}'` | `tangguh_front`: `172.30.10.0/24`, internal false; `tangguh_data`: `172.30.20.0/24`, internal true. |
+| AC-6.1.2 | `docker volume inspect pgdata` | Volume bernama `pgdata` ada. |
+| AC-6.1.3 | `ip -o -4 addr show dev "$NETWORK_INTERFACE"` dan `ip -4 route show default dev "$NETWORK_INTERFACE"` | Output memuat `SRV_IP` dan default route `via` sama persis dengan `GATEWAY`. |
+| Direktori | `sudo stat -c '%U:%G %a %n' /etc/tangguh /etc/tangguh/secrets /etc/tangguh/tls` | Ketiga direktori menunjukkan `root:docker` dan mode `750`. |
+| File rahasia | `sudo stat -c '%U:%G %a %n' /etc/tangguh/secrets/db_password /etc/tangguh/secrets/db_admin_password /etc/tangguh/secrets/stats_password /etc/tangguh/secrets/stats.env` | `db_password` `root:docker 444`; `db_admin_password` `root:root 400`; `stats_password` dan `stats.env` `root:docker 640`. Periksa metadata saja, jangan tampilkan isi file. |
 
-Pemilik dan mode mengikuti [A.8](../contracts/service-contract.md#a8-konvensi).
-
-```bash
-sudo install -d -m 0750 -o root -g docker /etc/tangguh /etc/tangguh/secrets /etc/tangguh/tls
-
-sudo bash <<'EOF'
-set -euo pipefail
-umask 077
-cd /etc/tangguh/secrets
-openssl rand -base64 24 > db_password
-openssl rand -base64 24 > db_admin_password
-openssl rand -base64 18 > stats_password
-printf "STATS_PASSWORD_HASH='%s'\n" "$(openssl passwd -6 -stdin < stats_password)" > stats.env
-chown root:docker db_password stats_password stats.env
-chown root:root   db_admin_password
-chmod 0444 db_password
-chmod 0640 stats_password stats.env
-chmod 0400 db_admin_password
-EOF
-
-ls -l /etc/tangguh/secrets
-```
-
-- [ ] Tidak ada isi file yang ditampilkan di layar atau dikirim lewat chat. Role A membaca `stats_password` langsung di VM; Role C tidak perlu membaca `db_admin_password`.
-- [ ] Kunci TLS dibuat nanti oleh Role A (WB-A9) ke `/etc/tangguh/tls/`.
-
-## 7. Pin dan Tarik Image
-
-Tulis `compose/versions.env` dengan variabel `BIND9_IMAGE`, `HAPROXY_IMAGE`, `POSTGRES_IMAGE`, `PHP_APACHE_IMAGE` (lihat [A.8](../contracts/service-contract.md#a8-konvensi)). Pilih tag spesifik dari registry resmi (bukan `latest`; untuk PHP pilih varian Debian) dan simpan **referensi lengkap** di berkas itu. Jangan menyalin angka versi ke dokumen lain.
+Verifikasi image dan arsip tanpa memuat arsip ke daemon:
 
 ```bash
 set -a; . compose/versions.env; set +a
-for img in "$BIND9_IMAGE" "$HAPROXY_IMAGE" "$POSTGRES_IMAGE" "$PHP_APACHE_IMAGE"; do docker pull "$img"; done
-
-# cadangan jika registry tidak terjangkau (R-4)
-sudo install -d -m 0755 -o root -g docker /srv/backup/images
-sudo docker save -o /srv/backup/images/tangguh-base-images.tar \
-  "$BIND9_IMAGE" "$HAPROXY_IMAGE" "$POSTGRES_IMAGE" "$PHP_APACHE_IMAGE"
+docker image inspect "$BIND9_IMAGE" "$HAPROXY_IMAGE" "$POSTGRES_IMAGE" "$PHP_APACHE_IMAGE" >/dev/null
+ARCHIVE="${TANGGUH_IMAGE_ARCHIVE:-/srv/backup/images/tangguh-base-images.tar}"
+sudo test -s "$ARCHIVE"
+sudo tar -xOf "$ARCHIVE" manifest.json
 ```
 
-- [ ] Semua image tertarik dan tag tidak mengandung `latest`: `grep -n latest compose/versions.env` tidak menghasilkan apa pun.
-- [ ] Jika registry tidak dapat dijangkau (OQ-3), impor image dengan `docker load` dari berkas cadangan di mesin lain dan catat di PROGRESS.md.
-
-## 8. Verifikasi (Exit Bootstrap)
-
-| AC | Perintah | Hasil yang diharapkan |
-|---|---|---|
-| AC-6.1.1 | `docker version && docker compose version` (tanpa `sudo`, oleh setiap anggota) | Berhasil |
-| AC-6.1.2 | `docker network inspect tangguh_front tangguh_data` dan `docker volume inspect pgdata` | Subnet sesuai A.1; `tangguh_data` `Internal: true`; volume ada |
-| AC-6.1.3 | `ip -4 addr` dan `ls -ld /etc/tangguh/secrets /etc/tangguh/tls` | `SRV_IP` aktif; direktori ada, `drwxr-x--- root docker` |
-
-Catat hasil dan nilai variabel final di [PROGRESS.md](../PROGRESS.md), lalu beri tahu Role A agar tag `contracts-v1.0` dapat dibuat.
-
-## Troubleshooting
-
-| Gejala | Penyebab umum | Tindakan |
-|---|---|---|
-| SSH terputus setelah `netplan` | Gateway atau antarmuka salah | Gunakan `netplan try`; ia membatalkan sendiri setelah batas waktu |
-| `docker: permission denied` | Belum logout/login setelah `usermod` | Login ulang atau `newgrp docker` |
-| `docker network create` gagal: `Pool overlaps` | Subnet bentrok dengan jaringan lain | Periksa `ip route` dan `docker network ls`; ajukan perubahan A.1 |
-| `docker pull` gagal | Tidak ada akses registry atau terkena batas pull | Gunakan `docker load` dari cadangan (OQ-3, R-4) |
+`docker image inspect` harus berhasil untuk keempat image. `manifest.json` harus mencantumkan tag yang sama dengan empat referensi di `compose/versions.env`. Jika arsip lama tidak cocok, jangan menimpanya; minta persetujuan untuk memakai path arsip baru dan ulangi verifikasi. Skrip sendiri tidak memverifikasi isi arsip yang sudah ada.
