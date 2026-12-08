@@ -34,6 +34,16 @@ Aturan:
 
 **Selesai**
 - [Role A] Perbaikan CI job `Compose (config)`: memuat `compose/network/site.env` sebagai `--env-file` kedua, karena `compose/data-web/compose.yaml` butuh `SRV_IP` untuk alamat server NFS. Kesalahan ini baru terlihat di PR #12 (Role B), karena sebelum `compose/versions.env` ada, job itu dilewati. Dilaporkan Rejica.
+- [Role C] Perbaikan [issue #9](https://github.com/Fauzan-Putra/Tangguh/issues/9) (branch `fix/pgdata-mount-pg17`): mengembalikan mount volume `pgdata` di `compose/data-web/compose.yaml` menjadi `pgdata:/var/lib/postgresql/data`, menambahkan batasan seri PostgreSQL 17 di `compose/data-web/README.md` dan [docs/runbooks/postgres.md](runbooks/postgres.md), serta meralat catatan 2026-12-04.
+
+**Keputusan + alasan**
+- Mount `pgdata:/var/lib/postgresql/data` dengan batasan `POSTGRES_IMAGE` seri 17 — image PostgreSQL 17 mendeklarasikan `VOLUME /var/lib/postgresql/data`; mount ke folder induk `/var/lib/postgresql` menyebabkan Docker membuat volume anonim yang menghilangkan data saat container `db` dibuat ulang (gagal AC-4.1.3). Upgrade ke seri 18+ akan membutuhkan `pg_upgrade` dan perubahan mount ke `/var/lib/postgresql` lewat change request.
+
+**Blocker**
+- Verifikasi AC-4.1.3 di VPS menunggu merge PR #13 (perbaikan CI), PR #12 (`compose/versions.env` & bootstrap), dan PR perbaikan issue #9.
+
+**Berikutnya**
+- [Role C] Review, commit, dan buka PR perbaikan issue #9; jalankan verifikasi AC-4.1.3 dan gate UG-C di VPS setelah WB-B1 selesai.
 
 ---
 
@@ -79,7 +89,7 @@ Aturan:
 - [Role A] Forwarder Bind9 diisi DNS kampus `10.13.10.13` dan `172.16.30.10` (F-1.3), keduanya diuji dari VPS.
 
 **Keputusan + alasan**
-- Mount `pgdata:/var/lib/postgresql` — image PostgreSQL ≤ 17 menyimpan data di subdirektori `data/` dan PostgreSQL 18+ di subdirektori per versi di dalam `/var/lib/postgresql`, sehingga satu konfigurasi berjalan di semua versi.
+- ~~Mount `pgdata:/var/lib/postgresql` — image PostgreSQL ≤ 17 menyimpan data di subdirektori `data/` dan PostgreSQL 18+ di subdirektori per versi di dalam `/var/lib/postgresql`, sehingga satu konfigurasi berjalan di semua versi.~~ *(Dikoreksi 2026-12-08 pada [issue #9](https://github.com/Fauzan-Putra/Tangguh/issues/9): keliru untuk PostgreSQL ≤ 17 karena `VOLUME /var/lib/postgresql/data` memicu pembuatan volume anonim yang menutupi `pgdata`; dikembalikan ke `pgdata:/var/lib/postgresql/data` khusus seri 17.)*
 - Opsi NFS `addr=${SRV_IP:?set SRV_IP (compose/network/site.env)}` — gagal cepat bila `site.env` tidak disertakan, mencegah volume `web_content` diam-diam terbentuk dengan IP default lama.
 - `SUBNET` diusulkan menjadi daftar `10.33.192.0/20,10.33.109.0/24` (Service Contract 1.4-rc) — laptop anggota mendapat `10.33.203.28/20`, di luar `10.33.109.0/24`, sehingga ACL DNS dan `DOCKER-USER` akan menolak klien uji sendiri. Usulan awal `10.33.0.0/16` dibatalkan setelah review Role B: belum dikonfirmasi kampus dan membuka resolver serta port 80/8404 untuk seluruh `/16` (BR-7).
 
