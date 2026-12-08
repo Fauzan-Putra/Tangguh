@@ -15,7 +15,7 @@ Versi image PostgreSQL ditentukan oleh variabel `POSTGRES_IMAGE` di `compose/ver
 
 - [ ] Jaringan `tangguh_data` (`internal=true`) dan volume `pgdata` sudah ada (`docker network inspect tangguh_data`, `docker volume inspect pgdata`).
 - [ ] Berkas `/etc/tangguh/secrets/db_admin_password` (`root:root`, `0400`) dan `/etc/tangguh/secrets/db_password` (`root:docker`, `0444`) tersedia sesuai [Service Contract A.8](../contracts/service-contract.md#a8-konvensi).
-- [ ] Berkas `compose/versions.env` memuat `POSTGRES_IMAGE` tanpa tag `latest`, dan `compose/network/site.env` memuat `SRV_IP` sesuai [Service Contract A.1](../contracts/service-contract.md#a1-registry-alamat-jaringan-dan-container).
+- [ ] Berkas `compose/versions.env` memuat `POSTGRES_IMAGE` **seri 17** tanpa tag `latest` (karena `pgdata` di-mount ke `/var/lib/postgresql/data`; naik ke seri 18+ membutuhkan `pg_upgrade` dan mount baru `/var/lib/postgresql` lewat change request), dan `compose/network/site.env` memuat `SRV_IP` sesuai [Service Contract A.1](../contracts/service-contract.md#a1-registry-alamat-jaringan-dan-container).
 - [ ] Konfigurasi `configs/data-web/postgres/pg_hba.conf` dan skrip init di `configs/data-web/postgres/init/` (`01-create-app-user.sh` bermode eksekusi, `02-schema-and-grants.sql`) sudah ada di working tree.
 
 ## 2. Langkah
@@ -81,6 +81,7 @@ set -a; . compose/versions.env; set +a
 | `ERROR: database application secret not readable` saat init pertama | Izin `/etc/tangguh/secrets/db_password` bukan `0444` atau direktori belum dibuat Role B | Periksa `ls -l /etc/tangguh/secrets`; koordinasi dengan Role B agar sesuai A.8 |
 | `role "tangguh_app" does not exist` atau tabel `guestbook` tidak ada | Volume `pgdata` sudah berisi data sebelum skrip init terpasang sehingga `/docker-entrypoint-initdb.d/` dilewati | Jalankan ulang SQL/pembuatan role secara manual lewat `docker exec -u postgres db psql -d tangguh`; jangan jalankan `docker volume rm pgdata` tanpa persetujuan tim |
 | `no pg_hba.conf entry for host ...` | Container pemanggil tidak berada di subnet `172.30.20.0/24` (`tangguh_data`) | Pastikan container klien/backend terhubung ke jaringan `tangguh_data` |
+| Data hilang setelah `docker rm -f db` dan `up -d db` | `pgdata` ter-mount ke `/var/lib/postgresql` pada image PostgreSQL 17 sehingga Docker membuat volume anonim di `/var/lib/postgresql/data` | Pastikan `compose/data-web/compose.yaml` memakai `pgdata:/var/lib/postgresql/data` dan cek `docker inspect db --format '{{range .Mounts}}{{.Name}} -> {{.Destination}}{{"\n"}}{{end}}'` tidak memuat volume anonim |
 | `password authentication failed` padahal password benar | Hash role bukan `scram-sha-256` atau ada karakter CR/LF berlebih pada berkas secret | Pastikan berkas secret tanpa CRLF, lalu perbarui password lewat `docker exec -u postgres db` dengan `SET password_encryption = 'scram-sha-256';` |
 
 ## 5. Rollback

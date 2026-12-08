@@ -60,7 +60,9 @@ services:
       - db_admin_password
       - db_password
     volumes:
-      - pgdata:/var/lib/postgresql
+      # PostgreSQL 17 declares VOLUME /var/lib/postgresql/data; mounting the parent
+      # creates an anonymous volume that hides pgdata on recreate (issue #9).
+      - pgdata:/var/lib/postgresql/data
       - ../../configs/data-web/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
       - ../../configs/data-web/postgres/init:/docker-entrypoint-initdb.d:ro
     networks:
