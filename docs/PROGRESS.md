@@ -50,6 +50,7 @@ Aturan:
 ## 2026-12-07 (Senin)
 
 **Selesai**
+- [Role A] PR #8 (forwarder kampus, `SUBNET=10.33.192.0/20,10.33.109.0/24`) dan PR #10 di-merge.
 - [Role A] OQ-5 dijawab: A = Fauzan, B = Rejica, C = Dzikra; PRD §11.1 dan `.github/CODEOWNERS` diisi.
 - [Role A] Aturan akun VPS bersama `a2-6` ditambahkan ke CONTRIBUTING §6; `WEB_IMAGE_TAG` dicatat di Service Contract A.8.
 - [Role A] [Issue #9](https://github.com/Fauzan-Putra/Tangguh/issues/9) untuk Role C: mount `pgdata:/var/lib/postgresql` membuat data PostgreSQL 17 hilang saat `db` dibuat ulang.
@@ -57,6 +58,8 @@ Aturan:
 - [Role B] WB-B1: implementasi tersedia di [scripts/bootstrap-host.sh](../scripts/bootstrap-host.sh), [compose/versions.env](../compose/versions.env), [runbook bootstrap](runbooks/bootstrap-host.md), dan entri ini di `docs/PROGRESS.md`. Validasi lokal `bash -n`, ShellCheck, dan `git diff --check` lulus untuk perubahan terlacak; skrip dan `compose/versions.env` masih untracked sehingga tidak tercakup oleh `git diff --check`.
 
 **Keputusan + alasan**
+- Opsi branch protection "Require review from Code Owners" dimatikan setelah CODEOWNERS aktif — penulis PR tidak dihitung sebagai code owner, sehingga PR yang hanya mengubah path milik sendiri tidak akan pernah bisa di-merge. Syarat 1 approval dari non-penulis tetap berlaku.
+- OQ-2, OQ-3, OQ-4, OQ-7, OQ-8 dicatat sebagai keputusan di PRD §16.1 dari hasil survei dan instalasi VPS.
 - Clone repo per role di akun bersama (`~/tangguh-a/b/c`) dan perubahan hanya lewat PR dari laptop — VPS hanya menyediakan satu akun, jadi pemisahan dilakukan per folder dan lewat git.
 - Arsip image yang sudah ada dipertahankan agar tidak tertimpa; skrip belum memeriksa apakah isinya sesuai dengan pin image terbaru.
 
@@ -70,7 +73,8 @@ Aturan:
 - Approve ulang PR #8 — Role B atau C — approval sebelumnya gugur karena merge commit konflik PROGRESS.
 
 **Berikutnya**
-- [Role A] Setelah PR #8 dan PR ini di-merge: tag `prd-v1.0` dan `contracts-v1.0`, status ADR menjadi `Accepted`.
+- [Tim] Jawab OQ-1 (tanggal presentasi dan pengumpulan laporan) — syarat terakhir freeze M0 (PRD §15).
+- [Role A] Setelah OQ-1 dijawab: tag `prd-v1.0` dan `contracts-v1.0`, status ADR menjadi `Accepted`.
 - [Role B] Konfirmasi input dan persetujuan yang masih pending, jalankan WB-B1 hanya pada VM yang disetujui, lalu catat hasil AC-6.1.1 sampai AC-6.1.3 serta pull dan verifikasi backup image.
 
 ---
