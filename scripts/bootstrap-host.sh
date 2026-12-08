@@ -1059,20 +1059,24 @@ check_docker_resource_conflicts() {
       if [[ "$subnet" == "$FRONT_SUBNET" || "$subnet" == "$DATA_SUBNET" ]]; then
         die "Docker network CIDR $subnet already belongs to a different Docker network."
       fi
-      cidrs_overlap "$subnet" "$FRONT_SUBNET" &&
+      if cidrs_overlap "$subnet" "$FRONT_SUBNET"; then
         die "Docker network $network_name CIDR $subnet overlaps $FRONT_SUBNET."
-      cidrs_overlap "$subnet" "$DATA_SUBNET" &&
+      fi
+      if cidrs_overlap "$subnet" "$DATA_SUBNET"; then
         die "Docker network $network_name CIDR $subnet overlaps $DATA_SUBNET."
+      fi
     done
   done
 
   while read -r route_cidr _; do
     [[ "$route_cidr" == *"/"* ]] || continue
     validate_cidr "$route_cidr" || continue
-    cidrs_overlap "$route_cidr" "$FRONT_SUBNET" &&
+    if cidrs_overlap "$route_cidr" "$FRONT_SUBNET"; then
       die "Host route $route_cidr conflicts with Docker subnet $FRONT_SUBNET."
-    cidrs_overlap "$route_cidr" "$DATA_SUBNET" &&
+    fi
+    if cidrs_overlap "$route_cidr" "$DATA_SUBNET"; then
       die "Host route $route_cidr conflicts with Docker subnet $DATA_SUBNET."
+    fi
   done < <(ip -4 route show)
 }
 
