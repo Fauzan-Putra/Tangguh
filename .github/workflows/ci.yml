@@ -96,6 +96,7 @@ jobs:
         run: |
           set -euo pipefail
           ENVF=compose/versions.env
+          SITEF=compose/network/site.env   # SRV_IP for the NFS volume address (Service Contract A.1)
           if [ ! -f "$ENVF" ]; then
             echo "compose/versions.env belum ada (dibuat Role B di M0), dilewati."
             exit 0
@@ -111,7 +112,7 @@ jobs:
           # Jaringan dan volume external tidak diperiksa keberadaannya oleh `config`.
           check() {
             echo "==> docker compose $*"
-            docker compose --env-file "$ENVF" "$@" config -q
+            docker compose --env-file "$ENVF" --env-file "$SITEF" "$@" config -q
           }
 
           # compose/network and compose/stubs (Role A) are validated by tests/config-test.sh
