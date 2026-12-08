@@ -81,7 +81,7 @@ Workflow [ci.yml](.github/workflows/ci.yml) menjalankan job di bawah; job agrega
 | Check | Untuk | Tool |
 |---|---|---|
 | Secret scanning | Seluruh repo | `gitleaks` |
-| Validasi Compose | `compose/**/*.yaml` | `docker compose config -q` (variabel dari `compose/versions.env`) |
+| Validasi Compose | `compose/**/*.yaml` | `docker compose config -q` (variabel dari `compose/versions.env` dan `compose/network/site.env`) |
 | Lint shell | `scripts/`, `tools/`, `tests/` | `shellcheck` |
 | Lint Dockerfile | `docker/web/Dockerfile` | `hadolint` |
 | Konfigurasi HAProxy | `configs/network/haproxy/haproxy.cfg` | `haproxy -c` di container pinned |
