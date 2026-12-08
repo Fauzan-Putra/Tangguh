@@ -350,7 +350,7 @@ preflight_required_inputs() {
       END { exit found ? 0 : 1 }
     ' ||
     die "SRV_IP $SRV_IP is not assigned to $NETWORK_INTERFACE. Static IP configuration is a separately controlled operation."
-  ip -4 route show dev "$NETWORK_INTERFACE" |
+  ip -4 route show default |
     awk -v expected_gateway="$GATEWAY" -v expected_interface="$NETWORK_INTERFACE" '
       $1 == "default" {
         gateway_match = 0
