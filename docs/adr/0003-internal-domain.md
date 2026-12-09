@@ -2,7 +2,7 @@
 
 | Atribut | Nilai |
 |---|---|
-| Status | Proposed |
+| Status | Accepted (9 Des 2026, freeze `prd-v1.0`) |
 | Tanggal | 2026-11-20 |
 | Pemilik | Role A |
 | Terkait | F-1.1, G4, T-8, C-6 |

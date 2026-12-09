@@ -6,14 +6,14 @@
 
 | Atribut | Nilai |
 |---|---|
-| Versi dokumen | **1.2-rc (menuju freeze `prd-v1.0`)** |
+| Versi dokumen | **1.2 (freeze `prd-v1.0`, 9 Desember 2026)** |
 | Tanggal | 20 November 2026 |
-| Status | Release candidate, belum di-freeze |
+| Status | Frozen. Perubahan hanya lewat change request ([§15](#15-change-control)) |
 | Konteks | Proyek semester praktikum Administrasi dan Manajemen Jaringan |
 | Pemilik dokumen | Role A (Network & Traffic Engineer): Fauzan (`@Fauzan-Putra`) |
 | Dokumen pendamping | [Service Contract](contracts/service-contract.md), [Arsitektur](architecture.md), [ADR](adr/README.md), [Work Breakdown](work-breakdown.md) |
 | Tim | 3 anggota, 3 role (lihat [§11](#11-roles--ownership)) |
-| Target selesai | TBD (lihat OQ-1 di [§16.2](#162-masih-terbuka)) |
+| Target selesai | Kamis, 10 Desember 2026 pukul 23.59 WIB (OQ-1) |
 | Draf sebelumnya | 1.1-draft (20 Nov 2026), digantikan oleh versi ini; salinan di [archive/](archive/PRD-loadlab-v1.1-draft.md) (lihat [§19](#19-changelog)) |
 
 > **Aturan isi PRD:** PRD ini berisi hal yang stabil, yaitu *apa* yang dibangun, *kenapa*, dan *siapa memiliki apa*. Alamat, port, nama container, path, dan skema yang menjadi antarmuka antar-role berada di [Service Contract](contracts/service-contract.md) (sebelumnya Service Contract). Dokumen itu menjadi dasar kerja paralel, dibekukan dengan tag `contracts-v1.0`, dan perubahannya tunduk pada change control ([§15](#15-change-control)). Angka teknis yang mudah disetel ada di [architecture.md §3](architecture.md#3-angka-kunci-single-source-of-truth). Isi file konfigurasi final dan versi image berada di `configs/`, `compose/`, dan `docs/runbooks/`.
@@ -447,7 +447,7 @@ Setiap fitur Must dan Should tercakup oleh satu user story. Acceptance criteria 
 | C-1 | **Satu VM** Ubuntu Server; spesifikasi dan versi belum diketahui (OQ-2). | Semua komponen berada di satu host; ketahanan terhadap kegagalan host di luar scope. Total memori container dijaga sesuai RAM VM (F-6.8). |
 | C-2 | **Docker Engine + Docker Compose v2** sebagai mekanisme pemisahan layanan dan kerja paralel. | Satu stack Compose per role; jaringan Docker terisolasi; tanpa orkestrator. |
 | C-3 | **Akses ke registry image** dari VM diperlukan (atau image diimpor manual); belum dipastikan (OQ-3). | Semua image di-pin dan ditarik di M0; cadangan lewat `docker save`/`docker load`. |
-| C-4 | **Waktu:** target selesai belum diketahui (OQ-1). | Jadwal memakai hari kerja relatif ([§12](#12-milestones)); Must dibatasi ketat, Should hanya jika waktu tersisa. |
+| C-4 | **Waktu:** tenggat Kamis, 10 Desember 2026 pukul 23.59 WIB (OQ-1, diketahui 9 Desember). | Jadwal dipadatkan ([§12](#12-milestones)); Must dibatasi ketat, Should hanya jika IG-5 lulus dan waktu tersisa. |
 | C-5 | **Tim 3 orang.** | Tiga role dengan batas kepemilikan jelas, kerja paralel lewat kontrak ([§11](#11-roles--ownership)). |
 | C-6 | **Jaringan lab internal**, tanpa domain publik. | Domain privat `tangguh.internal`; TLS self-signed; tanpa Let's Encrypt. |
 | C-7 | **Anggota tim di grup `docker`** memiliki hak setara root di host. | Diterima untuk lingkungan lab; dicatat sebagai risiko (R-14). |
@@ -593,16 +593,16 @@ R = Responsible (mengerjakan), A = Accountable (memutuskan/approve), C = Consult
 
 ## 12. Milestones
 
-"Hari" berarti hari kerja efektif. Konversi ke tanggal kalender dilakukan setelah OQ-1 dijawab.
+Tenggat (OQ-1): Kamis, 10 Desember 2026 pukul 23.59 WIB. Jadwal semula 8 hari kerja; karena tenggat baru diketahui 9 Desember, M1 sampai M5 dipadatkan ke 9–10 Desember. Fitur Should (v1.1) hanya dikerjakan setelah IG-5 lulus.
 
 | Milestone | Waktu | Exit criteria |
 |---|---|---|
-| **M0 — Freeze, Kontrak & Bootstrap** | Hari 1 | PRD dibekukan (tag `prd-v1.0`) dan Service Contract dibekukan (tag `contracts-v1.0`); role di-assign; bootstrap host selesai (AC-6.1.x); image di-pin dan ditarik; OQ-1 sampai OQ-5, OQ-7, dan OQ-8 dijawab (OQ-6 paling lambat M3); repository GitHub, CODEOWNERS, dan branch protection aktif ([CONTRIBUTING](../CONTRIBUTING.md)). |
-| **M1 — Build Paralel** | Hari 2–4 | UG-A, UG-B, UG-C lulus masing-masing; runbook per layanan ditulis; setiap role mulai menulis bab laporannya. |
-| **M2 — Integration Gate** | Hari 5 | IG-1 sampai IG-4 lulus; `smoke-test.sh` PASS. |
-| **M3 — Uji & Hardening** | Hari 6 | IG-5 lulus (T-1 sampai T-8 terukur dan dicatat); fitur Should dikerjakan sesuai waktu; uji silang runbook (NFR-5.2). |
-| **M4 — Laporan & Gladi** | Hari 7 | Laporan dikompilasi; slide dan diagram selesai; gladi demo utuh ≤ 10 menit. |
-| **M5 — Presentasi** | Sesuai jadwal | Tag `v1.0.0`; laporan dikumpulkan. |
+| **M0 — Freeze, Kontrak & Bootstrap** | 4–9 Des | PRD dibekukan (tag `prd-v1.0`) dan Service Contract dibekukan (tag `contracts-v1.0`); role di-assign; bootstrap host selesai (AC-6.1.x); image di-pin dan ditarik; OQ-1 sampai OQ-5, OQ-7, dan OQ-8 dijawab (OQ-6 paling lambat M3); repository GitHub, CODEOWNERS, dan branch protection aktif ([CONTRIBUTING](../CONTRIBUTING.md)). |
+| **M1 — Build Paralel** | 9 Des pagi–siang | UG-A, UG-B, UG-C lulus masing-masing; runbook per layanan ditulis; setiap role mulai menulis bab laporannya. |
+| **M2 — Integration Gate** | 9 Des sore–malam | IG-1 sampai IG-4 lulus; `smoke-test.sh` PASS. |
+| **M3 — Uji & Hardening** | 10 Des pagi | IG-5 lulus (T-1 sampai T-8 terukur dan dicatat); fitur Should dikerjakan sesuai waktu; uji silang runbook (NFR-5.2). |
+| **M4 — Laporan & Gladi** | 10 Des siang–sore | Laporan dikompilasi; slide dan diagram selesai; gladi demo utuh ≤ 10 menit. |
+| **M5 — Presentasi** | 10 Des, paling lambat 23.59 WIB | Tag `v1.0.0`; laporan dikumpulkan. |
 
 ## 13. Risiko & Mitigasi
 
@@ -679,13 +679,13 @@ R = Responsible (mengerjakan), A = Accountable (memutuskan/approve), C = Consult
 | Repository Git (OQ-4)? | Ya: `github.com/Fauzan-Putra/Tangguh`, **public** (agar branch protection tersedia), dengan gitleaks dan secret scanning. | CONTRIBUTING §5, §11 |
 | Sumber Docker Engine (OQ-7)? | Repositori apt resmi Docker; terpasang Engine 29.10.1 dan Compose v5.8.1 (4 Des 2026). | issue #7, runbook bootstrap |
 | Docker di laptop dan AI agent (OQ-8)? | Ya. Unit Gate A dan uji gabungan A+C dijalankan di Docker laptop anggota. AI agent berjalan di laptop, tidak memegang password `sudo` VPS; perintah `sudo` dijalankan anggota. | AGENTS.md, CONTRIBUTING §6, §10 |
+| Target selesai (OQ-1)? | Kamis, 10 Desember 2026 pukul 23.59 WIB. Diketahui 9 Desember; jadwal §12 dipadatkan dan Should ditunda sampai IG-5 lulus. | §12, C-4 |
 | Siapa memegang tiap role (OQ-5)? | A: Fauzan (`@Fauzan-Putra`), B: Rejica (`@Rejica`), C: Dzikra (`@jikra911`). Diputuskan 7 Des 2026. | §11.1, `.github/CODEOWNERS` |
 
 ### 16.2 Masih terbuka
 
 | ID | Pertanyaan | Pemilik keputusan | Target | Default sementara |
 |---|---|---|---|---|
-| OQ-1 | Target selesai (tanggal presentasi dan pengumpulan laporan) | Tim | M0 | Asumsi 8 hari kerja efektif ([§12](#12-milestones)) |
 | OQ-6 | Format laporan (template atau format tertentu) | Role A | M3 | Ikuti template yang tersedia, jika ada |
 
 ## 17. Glossary
@@ -738,6 +738,7 @@ R = Responsible (mengerjakan), A = Accountable (memutuskan/approve), C = Consult
 | 1.0-draft | 20 Nov 2026 | Draf awal: arsitektur native, tiga role dengan kontrak layanan, stub, Unit Gate, dan Integration Gate. |
 | 1.1-draft | 20 Nov 2026 | Revisi: (1) arsitektur dipindah ke Docker Compose pada satu VM (batasan C-1); NFS Server tetap native, backend memakai volume NFS; dua jaringan Docker; port yang dipublikasikan diminimalkan. (2) Role B menjadi Platform & Storage Engineer (bootstrap host, NFS, firewall, boot order). (3) Kontrak layanan, stub, Unit Gate, Integration Gate, AC, NFR, dan risiko disesuaikan dengan Docker. (4) Keterangan yang bersifat administratif mata kuliah dihapus dari dokumen; PRD hanya memuat kebutuhan produk. (5) Sasaran T-6 diganti menjadi reproduksibilitas; ditambahkan fitur bootstrap host, boot order, dan batas sumber daya. |
 | 1.2-rc | 20 Nov 2026 | Peninjauan menyeluruh menuju freeze: (1) nama produk ditetapkan **Tangguh** (menggantikan nama kerja LoadLab). (2) Service Contract dipindah dari Lampiran A ke `docs/contracts/service-contract.md` dengan tag `contracts-v1.0`; ditambah dokumen pendamping (architecture, ADR, work-breakdown, CONTRIBUTING, AGENTS). (3) Perbaikan cacat desain: tabrakan nama container stub vs backend asli di satu Docker daemon (P-8, BR-11, A.9, tiga berkas Compose Role C); port 443 untuk F-2.7 belum ada di daftar port yang dipublikasikan; aturan `DOCKER-USER` harus mencocokkan tujuan asli (`conntrack`) dan persisten; `pg_hba` tidak memuat jalur admin sehingga AC-4.1.1 tidak dapat dijalankan, ditambah peran `postgres`, `db_admin_password`, dan klien uji di jaringan `tangguh_data`; pemilik dan izin file secret agar terbaca container; kunci privat TLS tidak boleh di repository; HAProxy tidak dapat membaca file password statistik saat runtime (memakai hash lewat `env_file`) dan `init-addr` tidak boleh memakai `libc` bersama resolvers; nama volume `web_content` dan jaringan harus eksplisit (`name:`) agar AC-3.2.2 benar; pembuat volume `pgdata` belum ditetapkan; IG-1 dapat memutus DNS eksternal host; `ab` perlu `-l` untuk halaman dinamis; pola redirect setelah POST; rotasi log; paket `nfs-common`; OPcache pada R-5; OQ-6/OQ-8 dan syarat M0 disesuaikan. (4) Risiko R-16 sampai R-19 ditambahkan. |
+| 1.2 | 9 Des 2026 | Freeze `prd-v1.0`. OQ-1 sampai OQ-5, OQ-7, OQ-8 dijawab (§16.1): target selesai 10 Des 2026 23.59 WIB, spesifikasi VPS kampus, registry, repository GitHub, sumber Docker, kerja di laptop, penugasan role. §12 dipadatkan ke 9–10 Des; C-4 diperbarui. Semua ADR menjadi `Accepted`. |
 
 ---
 
