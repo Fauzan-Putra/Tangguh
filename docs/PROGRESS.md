@@ -30,6 +30,17 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-09 (Rabu)
+
+**Selesai**
+- [Role A, ambil alih WB-B1 atas permintaan Role B] Diagnosis Docker Hub dari VPS: `auth.docker.io` tidak diblokir, tetapi sesekali di-reset (5 dari 6 percobaan HTTP 200). Bootstrap gagal karena satu reset saat menarik empat image berturut-turut.
+- [Role A] `scripts/bootstrap-host.sh`: `pull_and_save_images` hanya menarik image yang belum ada secara lokal dan mencetak digest setiap image untuk bukti WB-B1.
+
+**Keputusan + alasan**
+- Skrip tidak memverifikasi digest sendiri — pada image store containerd, `RepoDigests` ikut berpindah saat image di-tag ulang, jadi bukan bukti asal image. Digest yang dicetak dicocokkan manual dengan Docker Hub dan dicatat di issue #7.
+
+---
+
 ## 2026-12-08 (Selasa)
 
 **Selesai**
