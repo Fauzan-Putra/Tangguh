@@ -1,0 +1,123 @@
+# UG-A di VPS kampus (stub backend), 2026-12-09 08:33-08:37 WIB (01:33-01:37 UTC)
+# Host a2-6 (10.33.109.83), Ubuntu 24.04.5, 2 core, 7.8 GiB; Docker 29.10.1, Compose v5.8.1
+# Repo ~/tangguh-a di ef9a136; images bind9 9.20, haproxy 3.2.28-trixie (digest sesuai issue #7)
+# Uji dijalankan dari host VPS (server-side), karena laptop anggota saat itu di 10.33.87.9/19,
+# di luar SUBNET (Service Contract A.1). AC-1.3.1 dan AC-2.1.3 dari klien lab menyusul.
+
+### tests/config-test.sh
+== Static checks (SRV_IP=10.33.109.83, SUBNET=10.33.192.0/20,10.33.109.0/24)
+PASS Zona tangguh.internal: 4 record A = SRV_IP 10.33.109.83, record A.2 lengkap
+PASS Zona reverse 109.33.10.in-addr.arpa: PTR 83 ada
+PASS acl.conf sama dengan SUBNET (10.33.192.0/20,10.33.109.0/24)
+PASS SOA serial berformat YYYYMMDDNN
+PASS Tidak ada tag latest di compose/
+PASS named-checkconf -z bersih (internetsystemsconsortium/bind9:9.20) (AC-1.1.4)
+PASS haproxy -c haproxy.cfg (HTTP) bersih (haproxy:3.2.28-trixie)
+PASS haproxy -c haproxy.cfg (TLS, F-2.7) bersih
+PASS haproxy -c dummy-backend.cfg (stub) bersih
+PASS docker compose config: network, network+tls, stubs valid
+
+Ringkasan: 10 PASS, 0 FAIL, 0 SKIP
+
+### docker compose ps (tangguh-stubs, tangguh-network)
+backend1   haproxy:3.2.28-trixie                  Up
+backend2   haproxy:3.2.28-trixie                  Up
+dns        internetsystemsconsortium/bind9:9.20   Up   10.33.109.83:53->53/tcp, 10.33.109.83:53->53/udp
+haproxy    haproxy:3.2.28-trixie                  Up   10.33.109.83:80->80/tcp, 10.33.109.83:8404->8404/tcp
+
+### tests/smoke-test.sh --mode stub
+== Tangguh smoke test (mode=stub, DNS=10.33.109.83, SRV_IP=10.33.109.83)
+-- DNS
+     ns1.tangguh.internal -> 10.33.109.83
+     www.tangguh.internal -> 10.33.109.83
+     stats.tangguh.internal -> 10.33.109.83
+     nfs.tangguh.internal -> 10.33.109.83
+PASS DNS: semua A record = 10.33.109.83 (AC-1.1.1, AC-1.1.2)
+PASS DNS: nama tidak ada -> NXDOMAIN (AC-1.1.3)
+-- Health
+PASS Health: GET /health lewat www -> 200 OK
+-- Distribusi
+     backend-1=50 backend-2=50 lainnya=0
+PASS Distribusi: 100 request, tiap backend 45-55 (AC-2.1.1, T-2)
+PASS Distribusi: X-Backend bergantian (AC-2.1.2)
+-- X-Forwarded-For
+     log: 172.30.10.4:34286 [09/Dec/2026:01:33:33.782] dummy 200 244 xff=10.33.109.83 "GET /?xff=smoke1796780012109725 HTTP/1.1"
+PASS XFF: IP klien (10.33.109.83) tercatat, bukan hanya IP HAProxy (AC-2.1.3)
+-- Statistik
+PASS Statistik: tanpa kredensial -> 401 (AC-2.3.1)
+PASS Statistik: dengan kredensial, backend1 dan backend2 UP (AC-2.3.1)
+-- Propagasi konten
+SKIP Propagasi: tidak berlaku untuk stub (AC-3.2.1, IG-2)
+-- Buku tamu
+SKIP Buku tamu: tidak berlaku untuk stub (AC-5.2.1)
+
+Ringkasan: 8 PASS, 0 FAIL, 2 SKIP
+
+### tests/dns-test.sh
+== DNS test (server 10.33.109.83)
+     ns1.tangguh.internal A -> 10.33.109.83
+     www.tangguh.internal A -> 10.33.109.83
+     stats.tangguh.internal A -> 10.33.109.83
+     nfs.tangguh.internal A -> 10.33.109.83
+PASS 4/4 record A benar (AC-1.1.1, AC-1.1.2, T-8)
+PASS nslookup www.tangguh.internal -> 10.33.109.83 (AC-1.1.1)
+PASS xyz.tangguh.internal -> NXDOMAIN (AC-1.1.3)
+PASS named-checkconf dan named-checkzone di container dns bersih (AC-1.1.4)
+PASS dig -x 10.33.109.83 -> ns1.tangguh.internal. (AC-1.2.1)
+SKIP Rekursi dari SUBNET: jalankan dari klien lab di 10.33.192.0/20,10.33.109.0/24 (AC-1.3.1)
+PASS Rekursi dari container di jaringan bridge (luar SUBNET) -> REFUSED (AC-1.3.2)
+
+Ringkasan: 6 PASS, 0 FAIL, 1 SKIP
+
+### Rekursi dan forwarder dari host VPS (cek manual, F-1.3; bukan pengganti AC-1.3.1)
+$ dig @10.33.109.83 +time=3 +tries=1 example.com | grep -E 'status:|^example'
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 34350
+example.com.    190 IN  A 104.20.23.154
+example.com.    190 IN  A 172.66.147.243
+
+### tests/failover-test.sh  (lengkap: failover-20261209-013506.txt)
+t=20.0 docker stop backend1
+backend1 marked DOWN after 5.5 s
+t=40.0 docker start backend1
+backend1 marked UP after 1.4 s
+requests=238 http200=238 (100.00%)
+PASS Failover: 100.00% HTTP 200 dari 238 request (AC-2.2.1, T-1)
+PASS Failover: backend1 ditandai DOWN dalam 5.5 s (AC-2.2.1, AC-2.3.2, NFR-1.1)
+PASS Recovery: backend1 UP kembali dalam 1.4 s (AC-2.2.2)
+
+Ringkasan: 3 PASS, 0 FAIL, 0 SKIP
+
+### tests/recreate-test.sh --force-new-ip  (dua kali)
+== recreate backend1 (old ip 172.30.10.2)
+     new ip 172.30.10.5
+PASS Container backend1 dibuat ulang (ID baru)
+     IP berubah: 172.30.10.2 -> 172.30.10.5
+PASS HAProxy mengenali backend1 di 172.30.10.5 dan UP dalam 3.6 s (AC-2.2.4)
+PASS HAProxy tidak di-restart
+== recreate backend1 (old ip 172.30.10.5)
+     new ip 172.30.10.2
+PASS Container backend1 dibuat ulang (ID baru)
+     IP berubah: 172.30.10.5 -> 172.30.10.2
+PASS HAProxy mengenali backend1 di 172.30.10.2 dan UP dalam 3.6 s (AC-2.2.4)
+PASS HAProxy tidak di-restart
+
+Ringkasan: 3 PASS, 0 FAIL, 0 SKIP (tiap run)
+
+### tests/distribution-test.sh
+     backend-1=50 (50%) backend-2=50 (50%) dari 100
+PASS Distribusi 1:1: tiap backend 45-55% (AC-2.1.1, NFR-1.2)
+
+Ringkasan: 1 PASS, 0 FAIL, 0 SKIP
+
+### tests/load-test.sh  (lengkap: load-20261209-013715.txt)
+Host: a2-6, CPU: 2 core, RAM: 7.8 GiB
+     2 backend: failed=0 non-2xx=0 p95=7 ms rps=5032.99
+PASS 2 backend: 0 gagal, p95 7 ms < 1000 ms (AC-6.7.1, T-7)
+
+Ringkasan: 1 PASS, 0 FAIL, 0 SKIP
+
+### Kesimpulan
+UG-A di VPS: 35 PASS (recreate dihitung dua run), 0 FAIL. SKIP hanya untuk hal yang tidak berlaku pada stub (propagasi,
+buku tamu) dan AC-1.3.1 yang harus dijalankan dari klien lab di SUBNET.
+Catatan: uji dari host, sehingga XFF berisi IP host (10.33.109.83); AC-2.1.3 dengan
+XFF_EXPECT=<IP laptop> diulang dari klien lab. p95 7 ms juga dari host (tanpa jaringan Wi-Fi).
