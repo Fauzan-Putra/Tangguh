@@ -1299,8 +1299,25 @@ validate_image_references() {
   fi
 }
 
+# Print the digest of a local image: its RepoDigest for the same repository,
+# or the image ID when no RepoDigest exists. Fails when the image is absent.
+local_image_digest() {
+  local reference="$1"
+  local repository="${reference%:*}"
+  local digest
+
+  docker image inspect "$reference" >/dev/null 2>&1 || return 1
+  while IFS= read -r digest; do
+    if [[ "$digest" == "$repository@sha256:"* ]]; then
+      printf '%s\n' "$digest"
+      return 0
+    fi
+  done < <(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$reference")
+  docker image inspect --format 'id {{.Id}}' "$reference"
+}
+
 pull_and_save_images() {
-  local key archive_dir archive_tmp
+  local key archive_dir archive_tmp digest
   local -a references
 
   preflight_archive_target
@@ -1309,9 +1326,20 @@ pull_and_save_images() {
     references+=("${IMAGE_REFERENCES[$key]}")
   done
 
+  # Pull only images that are missing locally, so a rerun does not depend on
+  # Docker Hub (auth.docker.io resets intermittently from the campus VPS).
+  # Images may also be loaded beforehand from a docker save archive. This
+  # script does not verify digests; compare the printed digests with Docker Hub
+  # when recording WB-B1 evidence.
   for reference in "${references[@]}"; do
+    if digest="$(local_image_digest "$reference")"; then
+      printf 'Using local pinned image %s (%s); pull skipped.\n' "$reference" "$digest"
+      continue
+    fi
     printf 'Pulling pinned image %s\n' "$reference"
     docker pull "$reference"
+    digest="$(local_image_digest "$reference")"
+    printf 'Pulled pinned image %s (%s).\n' "$reference" "$digest"
   done
 
   if [[ -e "$IMAGE_ARCHIVE" || -L "$IMAGE_ARCHIVE" ]]; then
