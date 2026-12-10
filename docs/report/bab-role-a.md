@@ -1,6 +1,6 @@
-# Bab 3. Role A — DNS dan Load Balancing (Draf)
+# Bab 3. Role A — DNS dan Load Balancing
 
-Status: draf dari Unit Gate A yang dijalankan di Docker lokal anggota (OQ-8) pada 1 Desember 2026, terhadap stub backend. Bukti mentah: [evidence/ug-a-local-20261201/](../../evidence/ug-a-local-20261201/summary.txt). Angka di §3.5 diganti dengan hasil IG-5 di VPS kampus setelah integrasi.
+Status: diperbarui 10 Desember 2026 dengan hasil di VPS kampus. Uji dilakukan tiga kali: Docker lokal dengan stub (1 Des), VPS dengan stub (UG-A, 9 Des), dan VPS dengan backend asli (IG-3, 10 Des). Bukti: [ug-a-local-20261201](../../evidence/ug-a-local-20261201/summary.txt), [ug-a-vps-20261209](../../evidence/ug-a-vps-20261209/summary.txt), [ig2-ig3-vps-20261210](../../evidence/ig2-ig3-vps-20261210/summary.txt).
 
 ## 3.1 Tanggung Jawab
 
@@ -19,7 +19,7 @@ Role A (Network & Traffic Engineer) membangun dan menguji:
 | Zona forward | `tangguh.internal`: `ns1`, `www`, `stats`, `nfs` → `10.33.109.83`, TTL 300 s |
 | Zona reverse | `109.33.10.in-addr.arpa`: `83` → `ns1.tangguh.internal` |
 | Rekursi | Hanya untuk ACL `lab` (`SUBNET`); sumber lain mendapat `REFUSED`, jadi DNS ini bukan open resolver |
-| Forwarder | `forward first` ke DNS kampus (diisi di M0); tanpa forwarder, rekursi dari root |
+| Forwarder | `forward first` ke DNS kampus `10.13.10.13` dan `172.16.30.10`; terbukti dari VPS (`example.com` → `NOERROR`) |
 | Keamanan | `allow-transfer none`, `allow-update none`, versi disembunyikan, port hanya di `SRV_IP:53` agar tidak bentrok dengan `systemd-resolved` |
 
 ## 3.3 Load Balancer (HAProxy)
@@ -40,9 +40,26 @@ Role A (Network & Traffic Engineer) membangun dan menguji:
 
 Selama M1, dua container tiruan bernama `backend1` dan `backend2` (project `tangguh-stubs`) berjalan di `tangguh_front` tanpa port host. Stub memakai image HAProxy yang sama sehingga tidak ada image tambahan yang perlu di-pin. Stub menjawab `/health` dengan `OK`, mengirim header `X-Backend`, dan mencatat `X-Forwarded-For`. Pada IG-3 stub dihentikan dan backend asli Role C memakai nama yang sama, sehingga konfigurasi HAProxy tidak berubah.
 
-## 3.5 Hasil Uji (UG-A, Docker lokal, stub)
+## 3.5 Hasil Uji
 
-Lingkungan: laptop Fedora, 8 core, 15,4 GiB RAM, Docker Engine 29.7.2, Compose 5.5.1. `SRV_IP` lokal `127.0.0.2`. Hasil ini membuktikan konfigurasi, bukan kinerja VPS.
+### 3.5.1 Perbandingan tiga lingkungan
+
+| Uji | Target | Lokal, stub (1 Des) | VPS, stub (9 Des) | VPS, backend asli (10 Des) |
+|---|---|---|---|---|
+| `config-test.sh` | 0 FAIL | 10 PASS | 10 PASS | — (konfigurasi sama) |
+| Record A, reverse, NXDOMAIN | T-8 | Lulus | Lulus | Lulus (smoke test) |
+| Rekursi dari luar `SUBNET` | `REFUSED` | Lulus | Lulus | — |
+| Distribusi 100 request | 45–55% | 50/50 | 50/50 | 50/50 |
+| Failover 60 s (stop di detik 20) | ≥ 99% HTTP 200, DOWN ≤ 10 s | 100% (233), DOWN 5,8 s, UP 1,6 s | 100% (238), DOWN 5,5 s, UP 1,4 s | **100% (241), DOWN 3,9 s, UP 1,6 s** |
+| Recreate dengan IP baru | ≤ 10 s tanpa restart HAProxy | 3,9 s | 3,6 s | **1,5 s** |
+| `ab -l -n 1000 -c 20` | 0 gagal, p95 < 1 s | p95 6 ms | p95 7 ms, ~5.000 rps | **p95 212 ms, 136 rps** (1 backend: 207 ms, 138 rps) |
+| Smoke test | 0 FAIL | 8 PASS, 2 SKIP | 8 PASS, 2 SKIP | **11 PASS** |
+
+Pada backend asli, setiap halaman menjalankan PHP dan query ke PostgreSQL, sehingga p95 naik dari ~7 ms (stub) ke ~212 ms. Throughput dengan satu dan dua backend hampir sama karena kedua backend berbagi 2 core CPU dan satu database (Bab 6.5).
+
+### 3.5.2 Rincian uji lokal (stub)
+
+Lingkungan: laptop Fedora, 8 core, 15,4 GiB RAM, Docker Engine 29.7.2, Compose 5.5.1. `SRV_IP` lokal `127.0.0.2`. Uji ini membuktikan konfigurasi dan mencakup fitur yang tidak diaktifkan di VPS (bobot 3:1, HTTPS).
 
 | Uji | AC / target | Hasil |
 |---|---|---|
@@ -67,6 +84,9 @@ Lingkungan: laptop Fedora, 8 core, 15,4 GiB RAM, Docker Engine 29.7.2, Compose 5
 
 | Masalah | Penyebab | Penyelesaian |
 |---|---|---|
+| `recreate-test.sh` gagal palsu pada backend asli (15,2 s) | Backend asli terhubung ke `tangguh_data` dan `tangguh_front`; skrip menggabungkan kedua IP dan menaruh placeholder di jaringan yang salah | Hanya alamat di `tangguh_front` yang dibandingkan (PR #26) → 1,5 s |
+| Smoke test pertama setelah IG-3: "X-Backend tidak bergantian" | Uji dijalankan sebelum `backend2` lulus dua health check (`rise 2`) | Tunggu kedua backend UP di halaman statistik; ulang → 11/11 |
+| Query DNS dari laptop ditolak | Laptop mendapat `10.33.87.9/19`, di luar `SUBNET` | Uji dari host VPS; change request rentang klien ([#23](https://github.com/Fauzan-Putra/Tangguh/issues/23)) |
 | Deteksi DOWN awalnya ±11 s (target ≤ 10 s) | Interval check 2 s tetap dipakai saat backend mulai gagal, ditambah `timeout connect 2s` | `fastinter 1s`, `downinter 1s`, `timeout connect 1s` → ±5,8 s |
 | Backend sempat tampil `MAINT (resolution)`, bukan `DOWN` | Nama container hilang dari DNS Docker saat container berhenti; `hold nx` pendek membuat resolver yang menentukan status | `hold nx 30s`: health check yang menentukan DOWN/UP; IP baru tetap dipakai dalam 1 s |
 | HAProxy tidak menemukan kunci TLS | HAProxy mencari kunci terpisah bernama `<crt>.key` | Kunci di-mount sebagai `tangguh.crt.key` |
@@ -77,3 +97,5 @@ Lingkungan: laptop Fedora, 8 core, 15,4 GiB RAM, Docker Engine 29.7.2, Compose 5
 - `haproxy` dan `dns` masing-masing satu instance: jika container mati, `restart: unless-stopped` menyalakannya kembali, tetapi selama itu situs atau resolusi nama terputus (SPOF, PRD §6.4).
 - Uji TLS < 1.2 ditolak bergantung pada klien OpenSSL yang masih mau mencoba versi lama; kebijakan kripto sistem dapat menolaknya lebih dulu.
 - Pembatasan sumber ke `SUBNET` untuk port 53/80/8404 bergantung pada `DOCKER-USER` (Role B); HAProxy dan Bind9 sendiri tidak membatasi query otoritatif.
+- HTTPS (F-2.7) dan bobot 3:1 (F-2.6) lulus di uji lokal tetapi tidak diaktifkan di VPS karena tenggat.
+- AC-1.3.1 (rekursi dari klien lab) dan `X-Forwarded-For` berisi IP laptop belum dibuktikan dari klien di `SUBNET`; di VPS keduanya diuji dari host.
