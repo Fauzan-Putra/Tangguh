@@ -24,9 +24,9 @@ Aturan `DOCKER-USER` (dicocokkan dengan tujuan asli lewat `conntrack`, karena pa
 
 Lihat aturannya tanpa memasang: `configs/platform/docker-user.sh --env compose/network/site.env --dry-run`.
 
-UFW: `default deny incoming`, `allow outgoing`, `22/tcp` dari tiap rentang `SUBNET`, semua inbound di `tailscale0`. Port 111 dan 2049 tidak dibuka; mount NFS host ke dirinya sendiri lewat `lo`.
+UFW: `default deny incoming`, `allow outgoing`, `22/tcp` dari tiap rentang `SUBNET`, dan `22/tcp` di `tailscale0`. Port lain lewat Tailscale tetap ditolak. Port 111 dan 2049 tidak dibuka; mount NFS host ke dirinya sendiri lewat `lo`.
 
-> **Akses Tailscale.** `tailscale0` diizinkan supaya anggota yang laptopnya di luar `SUBNET` (mis. `10.33.64.0/19`, #23) tetap bisa SSH ke `100.98.61.116`. Ini tambahan dari A.7 ("SSH dari `SUBNET`"); matikan dengan `--no-tailscale` bila tim memutuskan lain.
+> **Akses Tailscale.** Hanya SSH (`22/tcp`) di `tailscale0` yang diizinkan, supaya anggota yang laptopnya di luar `SUBNET` (mis. `10.33.64.0/19`, #23) tetap bisa SSH ke `100.98.61.116`. Ini tambahan dari A.7 ("SSH dari `SUBNET`"); matikan dengan `--no-tailscale` bila tim memutuskan lain.
 
 ## 0. Sebelum mulai (wajib)
 
@@ -53,13 +53,14 @@ Harapan: 11 aturan berlabel `tangguh` untuk dua rentang `SUBNET`. Docker **tidak
 sudo configs/platform/ufw.sh --enable
 ```
 
-Skrip menolak `--enable` bila ada sesi SSH aktif dari alamat yang tidak akan diizinkan (mis. laptop di `10.33.87.x`), supaya tidak terkunci. Sambung ulang lewat Tailscale atau dari `SUBNET`, lalu ulangi. `--force` hanya dipakai bila sudah yakin ada sesi lain yang aman.
+Dengan `--enable`, skrip **lebih dulu** memeriksa sesi SSH yang sedang aktif. Bila ada sesi dari alamat yang tidak akan diizinkan (mis. laptop di `10.33.87.x`), skrip berhenti **tanpa mengubah aturan UFW apa pun**, supaya tidak terkunci. Sambung ulang lewat Tailscale atau dari `SUBNET`, lalu ulangi. `--force` hanya dipakai bila sudah yakin ada sesi lain yang aman.
 
 ## 3. Verifikasi
 
 | AC | Dari | Perintah | Harapan |
 |---|---|---|---|
-| AC-6.2.1 | VPS | `sudo ufw status verbose` | `deny (incoming)`; 22/tcp hanya dari rentang `SUBNET` (+ `tailscale0`) |
+| AC-6.2.1 | VPS | `sudo ufw status verbose` | `deny (incoming)`; 22/tcp hanya dari rentang `SUBNET` dan `22/tcp on tailscale0` |
+| Tailscale hanya SSH | laptop via Tailscale | `nc -zv -w 3 100.98.61.116 22`; `nc -zv -w 3 100.98.61.116 111`; `nc -zv -w 3 100.98.61.116 2049` | 22 berhasil; 111 dan 2049 timeout |
 | — | VPS | `tests/smoke-test.sh --mode integrated` | 11 PASS (uji dari host tidak melewati `DOCKER-USER`) |
 | AC-6.2.2 | VPS | `docker ps --format '{{.Names}}: {{.Ports}}'` | hanya `SRV_IP:53/80/8404` dan `127.0.0.1:8081/8082` |
 | AC-6.2.3 | laptop di `SUBNET` | `dig @10.33.109.83 www.tangguh.internal +short`; `curl -sI http://10.33.109.83/`; `curl -s -o /dev/null -w '%{http_code}\n' http://10.33.109.83:8404/stats` | berhasil (`401` untuk stats tanpa kredensial) |

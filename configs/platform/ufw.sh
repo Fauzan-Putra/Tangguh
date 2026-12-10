@@ -3,14 +3,14 @@
 #
 # Usage: sudo configs/platform/ufw.sh [--env FILE] [--no-tailscale] [--enable [--force]] [--dry-run]
 #   --env FILE      file with SUBNET (default compose/network/site.env of this clone)
-#   --no-tailscale  do not allow inbound traffic on tailscale0
-#   --enable        run `ufw --force enable` after adding the rules. Refused when a current
-#                   SSH session comes from an address that the new rules would not allow,
-#                   unless --force is given.
+#   --no-tailscale  do not allow SSH on tailscale0
+#   --enable        run `ufw --force enable` after adding the rules. The SSH session check
+#                   runs first: when a current SSH session comes from an address that the
+#                   new rules would not allow, nothing is changed (unless --force is given).
 #   --dry-run       print the ufw commands only (no root needed)
 #
-# Rules: default deny incoming, default allow outgoing, 22/tcp from every SUBNET range, all
-# inbound on tailscale0 (admin access when a laptop is outside SUBNET, see #23). rpcbind (111)
+# Rules: default deny incoming, default allow outgoing, 22/tcp from every SUBNET range, 22/tcp
+# on tailscale0 only (SSH admin access when a laptop is outside SUBNET, see #23). rpcbind (111)
 # and nfsd (2049) stay closed to the network; the NFS mount from the host to itself uses lo.
 # Never runs `ufw reset` or `ufw disable` (CONTRIBUTING §6). Re-running is safe: ufw skips
 # rules that already exist.
@@ -71,7 +71,7 @@ for net in "${NETS[@]}"; do
     CMDS+=("ufw allow from ${net} to any port 22 proto tcp comment tangguh-ssh")
 done
 if ((TAILSCALE)); then
-    CMDS+=("ufw allow in on ${TS_IFACE} comment tangguh-tailscale")
+    CMDS+=("ufw allow in on ${TS_IFACE} to any port 22 proto tcp comment tangguh-tailscale-ssh")
 fi
 
 if ((DRY_RUN)); then
@@ -82,11 +82,6 @@ fi
 
 [[ $EUID -eq 0 ]] || die "run with sudo (or use --dry-run)"
 command -v ufw >/dev/null || die "ufw not installed"
-
-for c in "${CMDS[@]}"; do
-    read -r -a args <<<"$c"
-    "${args[@]}"
-done
 
 if ((ENABLE)); then
     # Peers of established SSH sessions on this host.
@@ -104,8 +99,16 @@ if ((ENABLE)); then
              awk '{print $NF}' | sed -E 's/^\[?(::ffff:)?//; s/\]?:[0-9]+$//' | grep -E '^[0-9.]+$' | sort -u)
     if ((${#blocked[@]})) && ((!FORCE)); then
         echo "Current SSH sessions from ${blocked[*]} would not be allowed for NEW connections." >&2
-        die "not enabling UFW. Reconnect from SUBNET or Tailscale, or rerun with --enable --force."
+        die "no UFW change made. Reconnect from SUBNET or Tailscale, or rerun with --enable --force."
     fi
+fi
+
+for c in "${CMDS[@]}"; do
+    read -r -a args <<<"$c"
+    "${args[@]}"
+done
+
+if ((ENABLE)); then
     ufw --force enable
 fi
 ufw status verbose
