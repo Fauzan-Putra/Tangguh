@@ -34,7 +34,8 @@ Aturan:
 
 **Selesai**
 - [Role A] Freeze M0: PR #24 di-merge, tag `prd-v1.0` dan `contracts-v1.0` di `76cd47f`.
-- [Role A, membantu Role B] WB-B2/B3 NFS (PR #25) dipasang di VPS: export hanya ke `SRV_IP` `ro,root_squash`, `/srv/web` `33:33`, drop-in boot order, volume uji read-only, propagasi 0,1 s.
+- [Role A, membantu Role B karena tenggat] WB-B2/WB-B3 sebagai kode: `configs/platform/exports`, drop-in `docker.service.d/10-tangguh-nfs.conf`, dan runbook [nfs.md](runbooks/nfs.md) (pasang, verifikasi, uji volume `web_content_test`, rollback).
+- [Role A] NFS dari PR #25 dipasang di VPS: export hanya ke `SRV_IP` `ro,root_squash`, `/srv/web` `33:33`, drop-in boot order, volume uji read-only, propagasi 0,1 s.
 - [Role A + Role C] UG-C dan IG-2 di VPS (stack `tangguh-data-web` dari `~/tangguh-c`): `/health` 200 + `X-Backend`, volume `web_content` NFS `ro,hard,actimeo=1`, buku tamu lintas backend, data bertahan setelah `docker rm -f db`, `db` mati → halaman 200 + pesan, `db` tanpa port publik.
 - [Role A] IG-3: stub dihentikan, `backend1`/`backend2` asli di belakang HAProxy. Smoke 11/11, failover 100% HTTP 200 (DOWN 3,9 s, UP 1,6 s), recreate 1,5 s, distribusi 50/50, `ab` p95 212 ms. Bukti di [evidence/ig2-ig3-vps-20261210/](../evidence/ig2-ig3-vps-20261210/summary.txt).
 - [Role A] `recreate-test.sh` hanya membandingkan alamat di `tangguh_front` (PR #26); sebelumnya gagal palsu pada backend dua jaringan.
