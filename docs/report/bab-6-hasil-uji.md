@@ -1,6 +1,6 @@
 # Bab 6. Hasil Uji Terintegrasi (Draf)
 
-Status: draf. Hasil IG-1 sampai IG-3 sudah diukur di VPS kampus pada 9–10 Desember 2026. Baris bertanda **Menunggu** diisi setelah IG-4 (firewall, inventaris) dan IG-5 (reboot).
+Status: hasil IG-1 sampai IG-5 di VPS kampus pada 9–10 Desember 2026. Firewall host (UFW + `DOCKER-USER`) **tidak dipasang** untuk pengumpulan ini (keputusan tim 10 Des, PR #27 ditahan sampai temuan security review selesai), sehingga AC-6.2.1, AC-6.2.3, dan AC-6.2.4 tidak diuji.
 
 ## 6.1 Lingkungan Uji
 
@@ -24,8 +24,8 @@ Karena klien uji adalah host itu sendiri, angka latensi tidak mencakup jaringan 
 | UG-B (NFS) | Export `/srv/web`, volume uji read-only | 10 Des | Lulus |
 | UG-C + IG-2 | `db` + backend `-dev` membaca konten dari NFS | 10 Des | Lulus |
 | IG-3 | Stub dihentikan, backend asli di belakang HAProxy | 10 Des | Smoke test 11/11 |
-| IG-4 | Firewall + inventaris | — | **Menunggu** |
-| IG-5 | Uji menyeluruh termasuk reboot | — | **Menunggu** |
+| IG-4 | Inventaris (firewall ditunda) | 10 Des | Inventaris lulus (AC-6.5.1); firewall tidak dipasang |
+| IG-5 | Uji menyeluruh termasuk reboot | 10 Des | Pulih 15 s setelah boot; smoke 11/11; failover 100% |
 
 IG-1 (DNS) tercakup di UG-A: Bind9 sudah melayani `tangguh.internal` di `SRV_IP` sejak 9 Desember.
 
@@ -33,11 +33,11 @@ IG-1 (DNS) tercakup di UG-A: Bind9 sudah melayani `tangguh.internal` di `SRV_IP`
 
 | ID | Sasaran | Target | Hasil | Status | Bukti |
 |---|---|---|---|---|---|
-| T-1 | Ketersediaan saat satu backend dimatikan | ≥ 99% HTTP 200; DOWN ≤ 10 s | **100%** (241/241); DOWN **3,9 s**; UP **1,6 s** | Lulus | `ig2-ig3-vps-20261210/failover-…` |
+| T-1 | Ketersediaan saat satu backend dimatikan | ≥ 99% HTTP 200; DOWN ≤ 10 s | **100%** (241/241); DOWN **3,9 s**; UP **1,6 s**. Setelah reboot: 100% (242/242), DOWN 3,1 s, UP 2,0 s | Lulus | `ig2-ig3-…/failover-…`, `ig4-ig5-…/failover-…` |
 | T-2 | Pembagian beban 1:1 | 45–55% per backend | **50/50** dari 100 request, selalu bergantian | Lulus | `ig2-ig3-vps-20261210/summary.txt` |
 | T-3 | Propagasi konten NFS → kedua backend | ≤ 5 s | **0,0–0,1 s** (smoke test); ≤ 3 s (uji manual) | Lulus | idem |
 | T-4 | Konsistensi data | 100% entri terlihat di kedua backend | Entri yang ditulis lewat `backend1` tampil di `backend2` | Lulus | idem |
-| T-5 | Pemulihan setelah reboot | Semua container `running` dan NFS terbaca ≤ 3 menit | — | **Menunggu IG-5** | — |
+| T-5 | Pemulihan setelah reboot | Semua container `running` dan NFS terbaca ≤ 3 menit | Boot 12:30:23 UTC; kelima container start 12:30:37–38 (**±15 s**); `/health` dan `VERSION` dari NFS terbaca; tanpa intervensi | Lulus | `ig4-ig5-vps-20261210/summary.txt` |
 | T-6 | Reproduksibilitas | Stack dibangun ulang ≤ 30 menit | Bootstrap + build image + `up -d` di VPS selesai dalam satu sesi; tidak diukur terpisah | Sebagian | issue #7, PROGRESS |
 | T-7 | Beban `ab -l -n 1000 -c 20` | 0 gagal; p95 < 1 s | **0 gagal; p95 212 ms**; 136 request/detik | Lulus | `ig2-ig3-vps-20261210/load-…` |
 | T-8 | Resolusi DNS | 100% record A.2 benar | 4/4 record A, reverse, NXDOMAIN benar | Lulus | `ug-a-vps-20261209/summary.txt` |
@@ -51,9 +51,9 @@ IG-1 (DNS) tercakup di UG-A: Bind9 sudah melayani `tangguh.internal` di `SRV_IP`
 | NFS | AC-3.1.1, 3.1.3, 3.2.1, 3.2.2 | Export hanya ke `SRV_IP` `ro,root_squash`; tulis dari backend → `Read-only file system`; volume `web_content` bertipe NFS `ro,hard,actimeo=1`. AC-3.1.2 (mount dari laptop) **menunggu** |
 | Database | AC-4.1.3, 4.2.1 | Data tetap ada setelah `docker rm -f db`; `db` tanpa port publik |
 | Aplikasi | AC-5.1.1, 5.1.5, 5.2.1, 5.2.5 | `/health` 200 + `X-Backend`; buku tamu `303` lalu tampil; saat `db` mati halaman tetap 200 dengan pesan "Buku tamu sedang tidak tersedia" |
-| Platform | AC-6.1.1–6.1.3, 6.2.2, 6.4.2, 6.4.3 | Docker tanpa `sudo`; jaringan dan volume sesuai kontrak; port publik hanya 53/80/8404 di `SRV_IP` + `127.0.0.1:8081/8082`; semua container `unless-stopped`; Docker menunggu `nfs-server` |
-| Firewall | AC-6.2.1, 6.2.3, 6.2.4 | **Menunggu IG-4** |
-| Inventaris | AC-6.5.1 | **Menunggu IG-4** |
+| Platform | AC-6.1.1–6.1.3, 6.2.2, 6.4.1–6.4.3 | Docker tanpa `sudo`; jaringan dan volume sesuai kontrak; port publik hanya 53/80/8404 di `SRV_IP` + `127.0.0.1:8081/8082`; semua container `unless-stopped`; Docker menunggu `nfs-server` (setelah reboot: `nfs-server` aktif 12:30:33, Docker 12:30:39); pulih otomatis setelah reboot |
+| Firewall | AC-6.2.1, 6.2.3, 6.2.4 | **Tidak diuji**: firewall host tidak dipasang (PR #27 ditahan). Kontrol yang berjalan: port publik minimal, `db` tanpa port, port debug hanya `127.0.0.1`, `tangguh_data` internal |
+| Inventaris | AC-6.5.1 | Lulus (§6.6) |
 
 ## 6.5 Analisis
 
@@ -65,9 +65,25 @@ IG-1 (DNS) tercakup di UG-A: Bind9 sudah melayani `tangguh.internal` di `SRV_IP`
 
 **Satu FAIL yang dicatat.** Smoke test pertama setelah IG-3 melaporkan `X-Backend tidak bergantian` (distribusi 52/48). Uji dijalankan sekitar 10 detik setelah backend dibuat, sebelum `backend2` lulus dua health check (`rise 2`). Diulang setelah kedua backend UP: 11/11 PASS.
 
-## 6.6 Belum Diuji
+## 6.6 Inventaris Layanan (Bab 7)
 
-- T-5 dan AC-6.4.1 (reboot), AC-6.2.4 (aturan firewall bertahan setelah reboot): IG-5.
-- AC-6.2.1, AC-6.2.3 (firewall), AC-6.5.1 (inventaris): IG-4.
-- AC-1.3.1 dan AC-2.1.3 dengan IP laptop sebagai `X-Forwarded-For`, AC-3.1.2: dari laptop di `10.33.192.0/20`.
+Dari `tools/inventory.sh` di VPS setelah reboot, 10 Des 2026 19:49 WIB (berkas lengkap: [inventory-20261210-124921.txt](../../evidence/ig4-ig5-vps-20261210/inventory-20261210-124921.txt)). Hasil sebelum reboot (19:26 WIB) sama.
+
+| Layanan | Jenis | Image / paket | Status | Restart | Port / protokol | Peran |
+|---|---|---|---|---|---|---|
+| `dns` | Container | `internetsystemsconsortium/bind9:9.20` | running | `unless-stopped` | `10.33.109.83:53` UDP/TCP | DNS `tangguh.internal`, rekursi untuk `SUBNET` |
+| `haproxy` | Container | `haproxy:3.2.28-trixie` | running | `unless-stopped` | `10.33.109.83:80`, `:8404` TCP | Load balancer, statistik |
+| `backend1` | Container | `tangguh-web:0.1.0` | running | `unless-stopped` | `127.0.0.1:8081` (debug) | Apache + PHP |
+| `backend2` | Container | `tangguh-web:0.1.0` | running | `unless-stopped` | `127.0.0.1:8082` (debug) | Apache + PHP |
+| `db` | Container | `postgres:17.12-trixie` | running | `unless-stopped` | tidak dipublikasikan | Buku tamu |
+| NFS Server | Native | `nfs-kernel-server` 1:2.6.4-3ubuntu5.1 | active, enabled | systemd | 2049 TCP (export hanya `10.33.109.83`) | Konten `/srv/web` |
+| Docker Engine | Native | `docker-ce` 29.10.1, Compose 5.8.1 | active, enabled | systemd | — | Platform container |
+| UFW | Native | `ufw` 0.36.2 | aturan **tidak aktif** | — | — | Ditunda (PR #27) |
+
+Jaringan: `tangguh_front` 172.30.10.0/24, `tangguh_data` 172.30.20.0/24 (`internal=true`). Volume: `pgdata` (local), `web_content` (NFS).
+
+## 6.7 Belum Diuji
+
+- AC-6.2.1, AC-6.2.3, AC-6.2.4 (firewall host): tidak dipasang untuk pengumpulan ini.
+- AC-1.3.1 dan AC-2.1.3 dengan IP laptop sebagai `X-Forwarded-For`, AC-3.1.2: butuh klien di `10.33.192.0/20`; semua uji dijalankan dari host VPS.
 - Fitur Should v1.1 (HTTPS, bobot 3:1 di backend asli, backup `pg_dump`, limit memori) tidak diuji di VPS karena tenggat; HTTPS dan bobot sudah lulus di uji lokal (Bab 3).
