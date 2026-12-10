@@ -40,6 +40,7 @@ Aturan:
 - [Role A] IG-3: stub dihentikan, `backend1`/`backend2` asli di belakang HAProxy. Smoke 11/11, failover 100% HTTP 200 (DOWN 3,9 s, UP 1,6 s), recreate 1,5 s, distribusi 50/50, `ab` p95 212 ms. Bukti di [evidence/ig2-ig3-vps-20261210/](../evidence/ig2-ig3-vps-20261210/summary.txt).
 - [Role A] `recreate-test.sh` hanya membandingkan alamat di `tangguh_front` (PR #26); sebelumnya gagal palsu pada backend dua jaringan.
 - [Role A, membantu Role B] PR #27 firewall (`DOCKER-USER` + unit systemd + UFW, runbook) dan PR #28 `tools/inventory.sh`, assignee Role B.
+- [Role C] Bab 5 laporan ([bab-role-c.md](report/bab-role-c.md)) diperbarui dengan hasil uji VPS (UG-C, IG-2, IG-3) dari [evidence/ig2-ig3-vps-20261210/](../evidence/ig2-ig3-vps-20261210/summary.txt), dan status di [docs/report/README.md](report/README.md) diperbarui.
 
 **Keputusan + alasan**
 - IG-2 langsung dengan `compose.yaml` + `compose.dev.yaml` (bind mount M1 dilewati) — NFS sudah siap, jadi UG-C dan IG-2 sekali jalan menghemat waktu tanpa mengurangi cakupan uji.
