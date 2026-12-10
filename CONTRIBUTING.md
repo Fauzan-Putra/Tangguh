@@ -117,7 +117,7 @@ Tiga role memakai satu VM dan satu Docker daemon. Nama container, jaringan, volu
 | `docker system prune`, `docker volume prune`, `docker network prune`, `docker image prune -a` | Menghapus sumber daya role lain |
 | `docker rm -f $(docker ps -aq)`, `docker stop $(docker ps -q)` | Menghentikan container role lain |
 | `docker compose down -v` pada stack yang memakai volume bernama, `docker volume rm pgdata`, `docker volume rm web_content` | Menghapus data PostgreSQL atau konfigurasi volume |
-| `ufw reset`, `ufw disable`, `iptables -F`, `iptables -X`, `nft flush ruleset` | Menghapus aturan firewall dan aturan Docker. Pengecualian: skrip Role B di `configs/platform/` boleh mengosongkan dan mengisi ulang chain `DOCKER-USER` saja |
+| `ufw reset`, `ufw disable`, `iptables -F`, `iptables -X`, `nft flush ruleset` | Menghapus aturan firewall dan aturan Docker. Pengecualian: `configs/platform/docker-user.sh` (Role B) boleh membuat, mengisi ulang, dan menghapus chain miliknya sendiri `TANGGUH-DOCKER-USER` beserta satu jump ke chain itu. `DOCKER-USER` sendiri tidak di-flush |
 | `systemctl restart docker`, `systemctl stop nfs-server`, `exportfs -ua`, `reboot` | Memengaruhi semua container dan semua role |
 | `chown -R` atau `chmod -R` pada `/srv/web` atau `/etc/tangguh` | Merusak kontrak izin |
 | Mengubah atau menampilkan isi `/etc/tangguh/secrets/*` di terminal bersama atau tangkapan layar | Kebocoran rahasia |
