@@ -30,6 +30,29 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-10 (Kamis)
+
+**Selesai**
+- [Role A] Freeze M0: PR #24 di-merge, tag `prd-v1.0` dan `contracts-v1.0` di `76cd47f`.
+- [Role A, membantu Role B] WB-B2/B3 NFS (PR #25) dipasang di VPS: export hanya ke `SRV_IP` `ro,root_squash`, `/srv/web` `33:33`, drop-in boot order, volume uji read-only, propagasi 0,1 s.
+- [Role A + Role C] UG-C dan IG-2 di VPS (stack `tangguh-data-web` dari `~/tangguh-c`): `/health` 200 + `X-Backend`, volume `web_content` NFS `ro,hard,actimeo=1`, buku tamu lintas backend, data bertahan setelah `docker rm -f db`, `db` mati → halaman 200 + pesan, `db` tanpa port publik.
+- [Role A] IG-3: stub dihentikan, `backend1`/`backend2` asli di belakang HAProxy. Smoke 11/11, failover 100% HTTP 200 (DOWN 3,9 s, UP 1,6 s), recreate 1,5 s, distribusi 50/50, `ab` p95 212 ms. Bukti di [evidence/ig2-ig3-vps-20261210/](../evidence/ig2-ig3-vps-20261210/summary.txt).
+- [Role A] `recreate-test.sh` hanya membandingkan alamat di `tangguh_front` (PR #26); sebelumnya gagal palsu pada backend dua jaringan.
+- [Role A, membantu Role B] PR #27 firewall (`DOCKER-USER` + unit systemd + UFW, runbook) dan PR #28 `tools/inventory.sh`, assignee Role B.
+
+**Keputusan + alasan**
+- IG-2 langsung dengan `compose.yaml` + `compose.dev.yaml` (bind mount M1 dilewati) — NFS sudah siap, jadi UG-C dan IG-2 sekali jalan menghemat waktu tanpa mengurangi cakupan uji.
+- Tenggat 23.59 adalah batas pengumpulan (bukan presentasi live) — gladi demo diganti video demo; firewall dan reboot diberi batas waktu dan dicatat sebagai keterbatasan bila gagal.
+- UFW mengizinkan `tailscale0` — supaya anggota yang laptopnya di luar `SUBNET` (#23) tidak terkunci; menunggu persetujuan Role B di PR #27.
+
+**Blocker**
+- Review PR #25, #26, #27, #28 — Role B (dan C).
+
+**Berikutnya**
+- [Semua, 18.00] IG-4 (firewall + inventaris), IG-5 (reboot), laporan, video demo, pengumpulan.
+
+---
+
 ## 2026-12-09 (Rabu)
 
 **Selesai**
