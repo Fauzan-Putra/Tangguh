@@ -10,7 +10,7 @@ Pemilik kompilasi: Role A (F-7.1). Setiap role menulis babnya sendiri di folder 
 | 2. Arsitektur | Topologi, alur trafik, segmentasi, keputusan (ADR) | Role A | [diagrams.md](../diagrams.md), [architecture.md](../architecture.md) | Diagram siap |
 | 3. Role A — DNS dan Load Balancing | Bind9, HAProxy, stub, hasil uji | Role A | [bab-role-a.md](bab-role-a.md) | Diperbarui dengan hasil VPS (UG-A, IG-3) |
 | 4. Role B — Platform dan Storage | Bootstrap, NFS, firewall, boot order, inventaris | Role B | `bab-role-b.md` | Belum |
-| 5. Role C — Data dan Web | PostgreSQL, image, backend, aplikasi | Role C | [bab-role-c.md](bab-role-c.md) | Draf; UG-C dan IG-2 sudah diuji di VPS (10 Des), angka di [evidence/ig2-ig3-vps-20261210](../../evidence/ig2-ig3-vps-20261210/summary.txt) belum dimasukkan ke bab |
+| 5. Role C — Data dan Web | PostgreSQL, image, backend, aplikasi | Role C | [bab-role-c.md](bab-role-c.md) | Diperbarui dengan hasil VPS (UG-C, IG-2, IG-3) |
 | 6. Hasil Uji Terintegrasi | T-1 sampai T-8 dari IG-5, dengan bukti di `evidence/` | Role A (semua) | [bab-6-hasil-uji.md](bab-6-hasil-uji.md) | Draf (IG-1–IG-3 terisi; IG-4, IG-5 menunggu) |
 | 7. Inventaris Layanan | Tabel nama, image/paket, port, protokol, status, peran (dari `tools/inventory.sh`) | Role B | bagian dari bab 6 | Menunggu IG-4 |
 | 8. Troubleshooting | Masalah yang ditemui dan penyelesaiannya (dari PROGRESS dan runbook) | Semua | `bab-8-troubleshooting.md` | Berjalan |
