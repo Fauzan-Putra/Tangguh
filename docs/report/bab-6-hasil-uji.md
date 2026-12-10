@@ -1,4 +1,4 @@
-# Bab 6. Hasil Uji Terintegrasi (Draf)
+# Bab 6. Hasil Uji Terintegrasi
 
 Status: hasil IG-1 sampai IG-5 di VPS kampus pada 9–10 Desember 2026. Firewall host (UFW + `DOCKER-USER`) **tidak dipasang** untuk pengumpulan ini (keputusan tim 10 Des, PR #27 ditahan sampai temuan security review selesai), sehingga AC-6.2.1, AC-6.2.3, dan AC-6.2.4 tidak diuji.
 
