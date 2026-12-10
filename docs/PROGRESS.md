@@ -44,10 +44,10 @@ Aturan:
 **Keputusan + alasan**
 - IG-2 langsung dengan `compose.yaml` + `compose.dev.yaml` (bind mount M1 dilewati) — NFS sudah siap, jadi UG-C dan IG-2 sekali jalan menghemat waktu tanpa mengurangi cakupan uji.
 - Tenggat 23.59 adalah batas pengumpulan (bukan presentasi live) — gladi demo diganti video demo; firewall dan reboot diberi batas waktu dan dicatat sebagai keterbatasan bila gagal.
-- UFW mengizinkan `tailscale0` — supaya anggota yang laptopnya di luar `SUBNET` (#23) tidak terkunci; menunggu persetujuan Role B di PR #27.
+- UFW mengizinkan SSH (`22/tcp`) di `tailscale0` saja — supaya anggota yang laptopnya di luar `SUBNET` (#23) tidak terkunci, tanpa membuka layanan native lain ke tailnet (revisi atas review Role B di PR #27).
 
 **Blocker**
-- Review PR #25, #26, #27, #28 — Role B (dan C).
+- Review PR #27 (revisi), #29, #30 — Role B. PR #25, #26, #28 sudah di-merge.
 
 **Berikutnya**
 - [Semua, 18.00] IG-4 (firewall + inventaris), IG-5 (reboot), laporan, video demo, pengumpulan.

@@ -37,19 +37,22 @@ need docker
 guard_container "${TARGET}" "${YES}"
 [[ "$(server_status "${TARGET}")" == "UP" ]] || die "${TARGET} is not UP in HAProxy; fix that first"
 
-ip_of() { docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$1" 2>/dev/null | xargs; }
+# HAProxy reaches backends on tangguh_front only (Service Contract A.1). The real backends are
+# also on tangguh_data, so only the address on the front network is compared and replaced.
+FRONT_NET="${FRONT_NETWORK:-tangguh_front}"
+ip_of() { docker inspect -f "{{with index .NetworkSettings.Networks \"${FRONT_NET}\"}}{{.IPAddress}}{{end}}" "$1" 2>/dev/null; }
 haproxy_pid_before="$(docker inspect -f '{{.State.StartedAt}}' "${HAPROXY_CONTAINER:-haproxy}")"
 old_id="$(docker inspect -f '{{.Id}}' "${TARGET}")"
 old_ip="$(ip_of "${TARGET}")"
+[[ -n "${old_ip}" ]] || die "${TARGET} is not attached to ${FRONT_NET}"
 
 echo "== recreate ${TARGET} (old ip ${old_ip})"
 start="$(now)"
 if (( NEW_IP )); then
-    network="$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "${TARGET}" | awk '{print $1}')"
     image="$(docker inspect -f '{{.Config.Image}}' "${TARGET}")"
     trap 'docker rm -f "${PLACEHOLDER}" >/dev/null 2>&1' EXIT
     docker rm -f "${TARGET}" >/dev/null
-    docker run -d --rm --name "${PLACEHOLDER}" --network "${network}" --ip "${old_ip%% *}" \
+    docker run -d --rm --name "${PLACEHOLDER}" --network "${FRONT_NET}" --ip "${old_ip}" \
         --entrypoint sleep "${image}" 60 >/dev/null || die "could not start the IP placeholder"
 fi
 "${CMD[@]}" >/dev/null 2>&1 || die "recreate command failed: ${CMD[*]}"
