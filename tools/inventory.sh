@@ -11,19 +11,61 @@
 # the DOCKER-USER rule count are added when `sudo -n` works). Never prints secrets, environment
 # variables, or raw `docker inspect` output (BR-9, AC-7.1.2).
 set -Eeuo pipefail
+umask 077
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT=""
+OUT_WAS_SET=0
 TO_STDOUT=0
+OUT_TEMP=""
+
+die() {
+    echo "ERROR: $*" >&2
+    exit 2
+}
+
+cleanup() {
+    if [[ -n "$OUT_TEMP" ]]; then
+        rm -f -- "$OUT_TEMP"
+    fi
+}
+trap cleanup EXIT
+
 while (($#)); do
     case "$1" in
-        --out) OUT="${2:?--out needs a file}"; shift 2 ;;
-        --stdout) TO_STDOUT=1; shift ;;
+        --out)
+            ((OUT_WAS_SET == 0)) || die "--out may be specified only once"
+            (($# >= 2)) && [[ -n "$2" && "$2" != --* ]] || die "--out needs a non-empty file path"
+            OUT="$2"
+            OUT_WAS_SET=1
+            shift 2
+            ;;
+        --stdout)
+            ((TO_STDOUT == 0)) || die "--stdout may be specified only once"
+            TO_STDOUT=1
+            shift
+            ;;
         -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
-        *) echo "ERROR: unknown argument: $1" >&2; exit 2 ;;
+        *) die "unknown argument: $1" ;;
     esac
 done
-command -v docker >/dev/null || { echo "ERROR: docker not found" >&2; exit 1; }
+
+if ((TO_STDOUT && OUT_WAS_SET)); then
+    die "--stdout and --out cannot be used together"
+fi
+
+if ((!TO_STDOUT)); then
+    if ((OUT_WAS_SET == 0)); then
+        mkdir -p "${REPO_ROOT}/evidence"
+        OUT="${REPO_ROOT}/evidence/inventory-$(date +%Y%m%d-%H%M%S).txt"
+    elif [[ ! -d "$(dirname -- "$OUT")" ]]; then
+        die "output directory does not exist: $(dirname -- "$OUT")"
+    fi
+    [[ ! -e "$OUT" && ! -L "$OUT" ]] || die "refusing to overwrite existing output: $OUT"
+    OUT_TEMP="$(mktemp "${OUT}.tmp.XXXXXXXX")"
+fi
+
+command -v docker >/dev/null 2>&1 || die "docker not found"
 
 CONTAINERS=(dns haproxy backend1 backend2 db)
 SERVICES=(docker nfs-server tangguh-docker-user ufw)
@@ -33,8 +75,18 @@ pkg_version() {
     dpkg-query -W -f='${Version}' "$1" 2>/dev/null || echo "-"
 }
 
+service_state() {
+    local output=""
+
+    if output="$(systemctl "$1" "$2" 2>/dev/null)"; then
+        :
+    fi
+
+    printf '%s\n' "${output:-unknown}"
+}
+
 report() {
-    local c state image digest restart ports s
+    local c state image digest restart ports s export_found
     echo "# Tangguh service inventory"
     echo "# Generated: $(date -Is)  Host: $(hostname)  Kernel: $(uname -r)"
     if [[ -r /etc/os-release ]]; then
@@ -85,7 +137,7 @@ report() {
     echo "## Native services"
     printf '%-22s %-10s %s\n' SERVICE ACTIVE ENABLED
     for s in "${SERVICES[@]}"; do
-        printf '%-22s %-10s %s\n' "$s" "$(systemctl is-active "$s" 2>/dev/null || true)" "$(systemctl is-enabled "$s" 2>/dev/null || true)"
+        printf '%-22s %-10s %s\n' "$s" "$(service_state is-active "$s")" "$(service_state is-enabled "$s")"
     done
     echo
     echo "## Packages"
@@ -96,7 +148,19 @@ report() {
     echo "docker compose         $(docker compose version --short 2>/dev/null || echo -)"
     echo
     echo "## NFS export"
-    grep -vE '^\s*(#|$)' /etc/exports 2>/dev/null || echo "(no /etc/exports)"
+    export_found=0
+    if [[ -r /etc/exports ]]; then
+        if grep -vE '^[[:space:]]*(#|$)' /etc/exports; then
+            export_found=1
+        fi
+    fi
+    for s in /etc/exports.d/*.exports; do
+        [[ -f "$s" ]] || continue
+        if grep -vE '^[[:space:]]*(#|$)' "$s"; then
+            export_found=1
+        fi
+    done
+    ((export_found)) || echo "(no configured NFS exports found)"
     echo
     echo "## Listening sockets (host)"
     ss -H -tuln 2>/dev/null | awk '{print $1, $5}' | sort -u
@@ -114,9 +178,14 @@ if ((TO_STDOUT)); then
     report
     exit 0
 fi
-if [[ -z "${OUT}" ]]; then
-    mkdir -p "${REPO_ROOT}/evidence"
-    OUT="${REPO_ROOT}/evidence/inventory-$(date +%Y%m%d-%H%M%S).txt"
+
+if ! report >"$OUT_TEMP"; then
+    die "could not generate complete inventory"
 fi
-report > "${OUT}"
+# Link creation is atomic and fails if another process created OUT in the meantime.
+if ! ln -- "$OUT_TEMP" "$OUT"; then
+    die "could not publish inventory without overwriting a file: $OUT"
+fi
+rm -f -- "$OUT_TEMP"
+OUT_TEMP=""
 echo "Inventory: ${OUT}"
