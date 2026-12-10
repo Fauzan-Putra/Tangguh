@@ -10,14 +10,14 @@ Aturan pakai:
 
 ## 1. Peta Waktu
 
-| Milestone | Hari | Fokus | Tugas |
+| Milestone | Waktu | Fokus | Tugas |
 |---|---|---|---|
-| M0 | 1 | Freeze, kontrak, bootstrap | WB-A1, WB-B1 |
-| M1 | 2–4 | Build paralel, Unit Gate | WB-A2 sampai WB-A7, WB-B2 sampai WB-B6, WB-C1 sampai WB-C4 |
-| M2 | 5 | Integration Gate IG-1 sampai IG-4 | WB-X1 |
-| M3 | 6 | IG-5, hardening, Should | WB-X1 (IG-5), tugas v1.1 |
-| M4 | 7 | Laporan, slide, gladi | WB-X2, WB-X3 |
-| M5 | jadwal | Presentasi, tag `v1.0.0` | — |
+| M0 | 4–9 Des | Freeze, kontrak, bootstrap | WB-A1, WB-B1 |
+| M1 | 9 Des pagi–siang | Build paralel, Unit Gate | WB-A2 sampai WB-A7, WB-B2 sampai WB-B6, WB-C1 sampai WB-C4 |
+| M2 | 9 Des sore–malam | Integration Gate IG-1 sampai IG-4 | WB-X1 |
+| M3 | 10 Des pagi | IG-5, hardening, Should | WB-X1 (IG-5), tugas v1.1 |
+| M4 | 10 Des siang–sore | Laporan, slide, gladi | WB-X2, WB-X3 |
+| M5 | 10 Des ≤ 23.59 WIB | Presentasi, tag `v1.0.0` | — |
 
 ## 2. Role A — Network & Traffic Engineer
 

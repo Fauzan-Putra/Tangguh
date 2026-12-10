@@ -4,7 +4,7 @@
 
 | Atribut | Nilai |
 |---|---|
-| Versi | 1.4-rc (menuju `contracts-v1.0`) |
+| Versi | 1.4 (freeze `contracts-v1.0`, 9 Des 2026). Perubahan lewat change request ([PRD §15](../PRD-tangguh.md#15-change-control)) |
 | Pemilik | Role A (Network & Traffic Engineer) |
 | Konsumen | Role A, B, C; AI agent yang bekerja atas nama mereka |
 | Terkait | [PRD](../PRD-tangguh.md), [architecture.md](../architecture.md), [ADR](../adr/README.md) |
@@ -294,6 +294,7 @@ Aturan:
 | Tag | Tanggal | Perubahan |
 |---|---|---|
 | `contracts-v1.0` | belum | Dibekukan pada M0 setelah variabel A.1 dikonfirmasi. |
+| 1.4 | 9 Des 2026 | Freeze `contracts-v1.0` tanpa perubahan isi dari 1.4-rc, kecuali `WEB_IMAGE_TAG` di A.8 (PR #10). Rentang klien `10.33.64.0/19` dibahas sebagai change request (#23). |
 | 1.4-rc | 4 Des 2026 | A.1: `SUBNET` menjadi daftar `10.33.192.0/20,10.33.109.0/24` karena laptop anggota berada di `10.33.192.0/20` (di luar `10.33.109.0/24`); `/16` tidak dipakai karena belum dikonfirmasi kampus dan terlalu luas (review Role B). A.7: aturan firewall dibuat satu per rentang. `CLIENT_IP` = `10.33.203.28`; DNS upstream kampus dicatat. Menunggu persetujuan Role B dan C. |
 | 1.3-rc | 1 Des 2026 | A.1: `SRV_IP` = `10.33.109.83` (VPS kampus), `SUBNET` sementara `10.33.109.0/24`, `CLIENT_IP` TBD. A.6: `fastinter`/`downinter`, pengguna statistik `admin`, runtime API. A.5: nama field form buku tamu dan format log. A.8: pemilik dan mode berkas TLS, berkas baru Role A di pohon repository. Menunggu persetujuan Role B dan C. |
 | 1.2-rc | 20 Nov 2026 | Dipindah dari Lampiran A PRD. Perubahan: port 443 (F-2.7); `name:` eksplisit untuk jaringan dan volume; pembuat `pgdata`; peran `postgres` dan `db_admin_password`, `pg_hba` dengan `local peer`, klien uji; pemilik dan mode file rahasia; `stats.env` berisi hash; `init-addr none`; `conntrack` dan persistensi `DOCKER-USER`; varian Debian dan OPcache; redirect `303`; kunci TLS di luar repository; rotasi log; A.9 namespace dan mode pengembangan; `nfs-common`; nama drop-in systemd mengikuti `project_name`. |

@@ -30,6 +30,17 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-10 (Kamis)
+
+**Selesai**
+- [Role A, membantu Role B karena tenggat] WB-B2/WB-B3 sebagai kode: `configs/platform/exports`, drop-in `docker.service.d/10-tangguh-nfs.conf`, dan runbook [nfs.md](runbooks/nfs.md) (pasang, verifikasi, uji volume `web_content_test`, rollback).
+
+**Berikutnya**
+- [Role B/A] Pasang di VPS sesuai runbook, catat AC-3.1.1, AC-3.1.3, AC-3.2.1 (volume uji), AC-6.4.3.
+- [Role C] UG-C, lalu IG-2 (salin `app/` ke `/srv/web`, lepas `compose.bind.yaml`).
+
+---
+
 ## 2026-12-09 (Rabu)
 
 **Selesai**
@@ -38,7 +49,10 @@ Aturan:
 - [Role A] WB-B1 dieksekusi di VPS dari `ef9a136`: AC-6.1.1 sampai AC-6.1.3 lulus, arsip image 347 MB di `/srv/backup/images/`, digest keempat image sama dengan Docker Hub ([issue #7](https://github.com/Fauzan-Putra/Tangguh/issues/7#issuecomment-7537000824)). Diterima Role B.
 - [Role A] UG-A di VPS (stub backend, uji dari host): 35 PASS, 0 FAIL. Failover 100% HTTP 200 (DOWN 5,5 s, UP 1,4 s), recreate 3,6 s, distribusi 50/50, `ab` p95 7 ms. Bukti di [evidence/ug-a-vps-20261209/](../evidence/ug-a-vps-20261209/summary.txt).
 
+- [Role A] OQ-1 dijawab: tenggat Kamis, 10 Des 2026 23.59 WIB. Freeze M0: PRD 1.2 (`prd-v1.0`), Service Contract 1.4 (`contracts-v1.0`), ADR-0001 sampai ADR-0007 `Accepted`; jadwal PRD §12 dan work-breakdown §1 dipadatkan ke 9–10 Des.
+
 **Keputusan + alasan**
+- Fitur Should (v1.1: HTTPS, weighted, backup `pg_dump`/rsync, limit memori, hardening SSH) ditunda sampai IG-5 lulus — tenggat tinggal sekitar 39 jam, jadi Must dan Integration Gate didahulukan.
 - UG-A diuji dari host VPS dulu (saran Role B) — laptop anggota sedang di `10.33.87.9/19`, di luar `SUBNET`, sehingga query DNS-nya ditolak ACL. AC-1.3.1 dan AC-2.1.3 dengan IP laptop diulang dari klien lab di `SUBNET`.
 - Skrip tidak memverifikasi digest sendiri — pada image store containerd, `RepoDigests` ikut berpindah saat image di-tag ulang, jadi bukan bukti asal image. Digest yang dicetak dicocokkan manual dengan Docker Hub dan dicatat di issue #7.
 

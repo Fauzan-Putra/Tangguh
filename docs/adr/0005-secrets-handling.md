@@ -2,7 +2,7 @@
 
 | Atribut | Nilai |
 |---|---|
-| Status | Proposed |
+| Status | Accepted (9 Des 2026, freeze `prd-v1.0`) |
 | Tanggal | 2026-11-20 |
 | Pemilik | Role B |
 | Terkait | BR-9, NFR-3.3, R-10, R-18, R-19, C-7 |
