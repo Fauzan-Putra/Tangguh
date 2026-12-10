@@ -46,6 +46,7 @@ Aturan:
 - [Role A] IG-5: reboot 19.30 WIB, kernel 6.8.0-149 → 6.8.0-155; kelima container start 15 s setelah boot, NFS terbaca, smoke 11/11, failover 100% (DOWN 3,1 s, UP 2,0 s). Bukti di [evidence/ig4-ig5-vps-20261210/](../evidence/ig4-ig5-vps-20261210/summary.txt).
 
 - [Role A] Uji klien lab dari laptop `10.33.194.219/20`: AC-1.3.1 (rekursi `NOERROR`), AC-2.1.3 (`xff=10.33.194.219` di log kedua backend), AC-3.1.2 (mount NFS `access denied`). Port RPC/NFS diidentifikasi (`ss -tulnp`, `rpcinfo -p`) untuk Role B.
+- [Role A] Cek akhir sebelum pengumpulan (20.25 WIB): kelima container `Up`, smoke test 11/11. `dns-test.sh` tidak lagi memberi FAIL palsu AC-1.3.2 dari klien di `SUBNET` (PR #34). Berkas sementara di home `a2-6` (`tangguh-b1-images.tar`, `tangguh.bundle`) dihapus; arsip resmi tetap di `/srv/backup/images/`.
 **Keputusan + alasan**
 - Firewall host (PR #27) tidak dipasang untuk pengumpulan, PR ditahan — security review Role B menemukan sisa risiko untuk VPS bersama (swap chain, SSH preflight, rollback UFW, test otomatis); memperbaikinya butuh ±2 jam, lebih penting menyelesaikan laporan dan video. Dicatat sebagai keterbatasan (Bab 9) dan langkah 7 demo diganti dengan kontrol yang berjalan.
 - IG-2 langsung dengan `compose.yaml` + `compose.dev.yaml` (bind mount M1 dilewati) — NFS sudah siap, jadi UG-C dan IG-2 sekali jalan menghemat waktu tanpa mengurangi cakupan uji.
