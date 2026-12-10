@@ -10,7 +10,7 @@ Status: hasil IG-1 sampai IG-5 di VPS kampus pada 9–10 Desember 2026. Firewall
 | Alamat | `SRV_IP=10.33.109.83/24`, gateway `10.33.109.254` |
 | Docker | Engine 29.10.1, Compose v5.8.1 (repositori resmi Docker) |
 | Image | `internetsystemsconsortium/bind9:9.20`, `haproxy:3.2.28-trixie`, `postgres:17.12-trixie`, `tangguh-web:0.1.0` (dibangun dari `php:8.3.37-apache-trixie`). Digest keempat image dasar dicocokkan dengan Docker Hub ([issue #7](https://github.com/Fauzan-Putra/Tangguh/issues/7)) |
-| Klien uji | Host VPS sendiri (`10.33.109.83`, di dalam `SUBNET`). Laptop anggota saat itu mendapat `10.33.87.9/19`, di luar `SUBNET` ([#23](https://github.com/Fauzan-Putra/Tangguh/issues/23)) |
+| Klien uji | Host VPS sendiri (`10.33.109.83`, di dalam `SUBNET`). Laptop anggota sempat mendapat `10.33.87.9/19`, di luar `SUBNET` ([#23](https://github.com/Fauzan-Putra/Tangguh/issues/23)); uji klien lab (AC-1.3.1, AC-2.1.3, AC-3.1.2) dijalankan dari laptop `10.33.194.219/20` pada 10 Des 19.55 WIB |
 | Skrip | `tests/*.sh` di repository; keluaran lengkap di `evidence/` |
 
 Karena klien uji adalah host itu sendiri, angka latensi tidak mencakup jaringan Wi-Fi atau LAN kampus.
@@ -46,9 +46,9 @@ IG-1 (DNS) tercakup di UG-A: Bind9 sudah melayani `tangguh.internal` di `SRV_IP`
 
 | Area | AC | Hasil |
 |---|---|---|
-| DNS | AC-1.1.1–1.1.4, 1.2.1, 1.3.2 | Record A, reverse, NXDOMAIN, `named-checkconf` bersih; rekursi dari luar `SUBNET` → `REFUSED`. AC-1.3.1 (rekursi dari klien lab) **menunggu** laptop di `SUBNET`; rekursi dan forwarder dari host VPS → `NOERROR` |
-| Load balancer | AC-2.1.1–2.1.3, 2.2.1, 2.2.2, 2.2.4, 2.3.1 | Distribusi 50/50; `X-Forwarded-For` tercatat dengan klien **host VPS** (`xff=10.33.109.83`), sedangkan uji dengan IP laptop sebagai klien **menunggu** laptop di `SUBNET`; failover 100%, backend yang dibuat ulang dengan IP baru dikenali dalam 1,5 s tanpa restart HAProxy, statistik 401 tanpa kredensial |
-| NFS | AC-3.1.1, 3.1.3, 3.2.1, 3.2.2 | Export hanya ke `SRV_IP` `ro,root_squash`; tulis dari backend → `Read-only file system`; volume `web_content` bertipe NFS `ro,hard,actimeo=1`. AC-3.1.2 (mount dari laptop) **menunggu** |
+| DNS | AC-1.1.1–1.1.4, 1.2.1, 1.3.2 | Record A, reverse, NXDOMAIN, `named-checkconf` bersih; rekursi dari luar `SUBNET` → `REFUSED`. AC-1.3.1: rekursi dari laptop `10.33.194.219` → `NOERROR` |
+| Load balancer | AC-2.1.1–2.1.3, 2.2.1, 2.2.2, 2.2.4, 2.3.1 | Distribusi 50/50; `X-Forwarded-For` berisi IP laptop klien (`xff=10.33.194.219`) di log kedua backend; failover 100%, backend yang dibuat ulang dengan IP baru dikenali dalam 1,5 s tanpa restart HAProxy, statistik 401 tanpa kredensial |
+| NFS | AC-3.1.1, 3.1.3, 3.2.1, 3.2.2 | Export hanya ke `SRV_IP` `ro,root_squash`; tulis dari backend → `Read-only file system`; volume `web_content` bertipe NFS `ro,hard,actimeo=1`. AC-3.1.2: mount dari laptop → `access denied by server` |
 | Database | AC-4.1.3, 4.2.1 | Data tetap ada setelah `docker rm -f db`; `db` tanpa port publik |
 | Aplikasi | AC-5.1.1, 5.1.5, 5.2.1, 5.2.5 | `/health` 200 + `X-Backend`; buku tamu `303` lalu tampil; saat `db` mati halaman tetap 200 dengan pesan "Buku tamu sedang tidak tersedia" |
 | Platform | AC-6.1.1–6.1.3, 6.2.2, 6.4.1–6.4.3 | Docker tanpa `sudo`; jaringan dan volume sesuai kontrak; port publik hanya 53/80/8404 di `SRV_IP` + `127.0.0.1:8081/8082`; semua container `unless-stopped`; Docker menunggu `nfs-server` (setelah reboot: `nfs-server` aktif 12:30:33, Docker 12:30:39); pulih otomatis setelah reboot |
@@ -85,5 +85,4 @@ Jaringan: `tangguh_front` 172.30.10.0/24, `tangguh_data` 172.30.20.0/24 (`intern
 ## 6.7 Belum Diuji
 
 - AC-6.2.1, AC-6.2.3, AC-6.2.4 (firewall host): tidak dipasang untuk pengumpulan ini.
-- AC-1.3.1 dan AC-2.1.3 dengan IP laptop sebagai `X-Forwarded-For`, AC-3.1.2: butuh klien di `10.33.192.0/20`; semua uji dijalankan dari host VPS.
 - Fitur Should v1.1 (HTTPS, bobot 3:1 di backend asli, backup `pg_dump`, limit memori) tidak diuji di VPS karena tenggat; HTTPS dan bobot sudah lulus di uji lokal (Bab 3).

@@ -1,0 +1,46 @@
+# Uji dari klien lab: laptop Fauzan, wlp0s20f3 10.33.194.219/20 (di SUBNET 10.33.192.0/20),
+# 2026-12-10 19:55-20:00 WIB. Firewall host tidak aktif.
+
+### tests/dns-test.sh (dari laptop)
+== DNS test (server 10.33.109.83)
+     ns1.tangguh.internal A -> 10.33.109.83
+     www.tangguh.internal A -> 10.33.109.83
+     stats.tangguh.internal A -> 10.33.109.83
+     nfs.tangguh.internal A -> 10.33.109.83
+PASS 4/4 record A benar (AC-1.1.1, AC-1.1.2, T-8)
+PASS nslookup www.tangguh.internal -> 10.33.109.83 (AC-1.1.1)
+PASS xyz.tangguh.internal -> NXDOMAIN (AC-1.1.3)
+SKIP named-checkconf: butuh docker dan container dns (AC-1.1.4)
+PASS dig -x 10.33.109.83 -> ns1.tangguh.internal. (AC-1.2.1)
+PASS Rekursi dari 10.33.194.219 (SUBNET): example.com -> NOERROR (AC-1.3.1)
+FAIL Rekursi dari host ini (10.33.194.219) -> NOERROR, harus REFUSED (AC-1.3.2)
+Ringkasan: 5 PASS, 1 FAIL, 1 SKIP
+# FAIL AC-1.3.2 adalah batas skrip, bukan DNS: uji ini butuh sumber DI LUAR SUBNET, sedangkan
+# laptop berada di dalam SUBNET (dan container di laptop keluar lewat NAT dengan IP laptop).
+# AC-1.3.2 dibuktikan di VPS dari container di bridge default: REFUSED (UG-A 9 Des).
+# AC-1.1.4 dibuktikan di VPS (config-test dan dns-test).
+
+### X-Forwarded-For dengan IP laptop (AC-2.1.3)
+# laptop:
+$ curl --resolve www.tangguh.internal:80:10.33.109.83 "http://www.tangguh.internal/?xff=laptopxff1796907310"   (2x)
+200 backend-1
+200 backend-2
+# VPS:
+$ docker logs backend1 2>&1 | grep laptopxff1796907310; docker logs backend2 2>&1 | grep laptopxff1796907310
+172.30.10.2 - - [10/Dec/2026:12:55:10 +0000] "GET /?xff=laptopxff1796907310 HTTP/1.1" 200 5155 "-" "curl/8.18.0" xff="10.33.194.219"
+172.30.10.2 - - [10/Dec/2026:12:55:10 +0000] "GET /?xff=laptopxff1796907310 HTTP/1.1" 200 5155 "-" "curl/8.18.0" xff="10.33.194.219"
+=> AC-2.1.3 lulus: IP klien (10.33.194.219) tercatat di kedua backend, bukan hanya IP HAProxy (172.30.10.2).
+
+### Mount NFS dari klien (AC-3.1.2)
+$ sudo mount -t nfs4 -o ro,timeo=50,retrans=1 10.33.109.83:/srv/web /mnt/tg
+mount.nfs4: access denied by server while mounting 10.33.109.83:/srv/web
+exit=32
+=> AC-3.1.2 lulus.
+
+### Port RPC/NFS di VPS (read-only, sudo ss -tulnp + sudo rpcinfo -p localhost, 12:58 UTC)
+rpcbind 111 tcp/udp; nfs v3/v4 + nfs_acl 2049 tcp (kernel)
+mountd v1/v2/v3: tcp 45785/46725/33515, udp 55171/38557/59474 (+ IPv6)
+status (rpc.statd): tcp 47535, udp 42200 (+ IPv6, udp 739 loopback)
+nlockmgr (kernel lockd): tcp 42549, udp 55273
+socket kernel tanpa proses, tidak terdaftar di rpcinfo: tcp 45217, tcp6 40723/44869, udp6 44816
+=> Tanpa firewall, port pendukung NFS terlihat dari jaringan; mount tetap ditolak oleh export.
