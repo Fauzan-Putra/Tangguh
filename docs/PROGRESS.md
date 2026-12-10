@@ -40,6 +40,7 @@ Aturan:
 - [Role A] IG-3: stub dihentikan, `backend1`/`backend2` asli di belakang HAProxy. Smoke 11/11, failover 100% HTTP 200 (DOWN 3,9 s, UP 1,6 s), recreate 1,5 s, distribusi 50/50, `ab` p95 212 ms. Bukti di [evidence/ig2-ig3-vps-20261210/](../evidence/ig2-ig3-vps-20261210/summary.txt).
 - [Role A] `recreate-test.sh` hanya membandingkan alamat di `tangguh_front` (PR #26); sebelumnya gagal palsu pada backend dua jaringan.
 - [Role A, membantu Role B] PR #27 firewall (`DOCKER-USER` + unit systemd + UFW, runbook) dan PR #28 `tools/inventory.sh`, assignee Role B.
+- [Role C] Bab 5 laporan ([bab-role-c.md](report/bab-role-c.md)) diperbarui dengan hasil uji VPS (UG-C, IG-2, IG-3) dari [evidence/ig2-ig3-vps-20261210/](../evidence/ig2-ig3-vps-20261210/summary.txt), dan status di [docs/report/README.md](report/README.md) diperbarui.
 
 - [Role A] IG-4 (inventaris): `tools/inventory.sh` di VPS, lima container `running`/`unless-stopped`, port publik sesuai A.7, export NFS hanya ke `SRV_IP`.
 - [Role A] IG-5: reboot 19.30 WIB, kernel 6.8.0-149 → 6.8.0-155; kelima container start 15 s setelah boot, NFS terbaca, smoke 11/11, failover 100% (DOWN 3,1 s, UP 2,0 s). Bukti di [evidence/ig4-ig5-vps-20261210/](../evidence/ig4-ig5-vps-20261210/summary.txt).
