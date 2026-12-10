@@ -20,6 +20,10 @@ Uji beban di VPS (Bab 6) menunjukkan throughput yang sama dengan satu atau dua b
 
 ## 9.4 Keamanan
 
+- **Firewall host belum dipasang.** Skrip UFW dan chain `TANGGUH-DOCKER-USER` sudah ditulis dan diuji di container (PR #27), tetapi review keamanan Role B menemukan sisa risiko untuk VPS bersama: swap chain belum sepenuhnya atomik, pemeriksaan sesi SSH belum *fail-closed*, dan belum ada rollback UFW serta test otomatis. Tim memutuskan tidak memasangnya sebelum pengumpulan. Akibatnya:
+  - port 53, 80, 8404 dapat dijangkau dari mana saja di jaringan kampus, bukan hanya dari `SUBNET` (rekursi DNS tetap dibatasi ACL Bind9);
+  - `rpcbind` (111) dan `nfsd` (2049) mendengar di `0.0.0.0`. Mount `/srv/web` tetap ditolak untuk klien selain `10.33.109.83` karena aturan export, tetapi port itu terlihat dari jaringan.
+  Yang **sudah** berjalan: hanya 53/80/8404 yang dipublikasikan dan hanya di `SRV_IP`; `db` tidak mempublikasikan port; port debug backend hanya di `127.0.0.1`; `tangguh_data` bersifat `internal`; rahasia di luar repository dengan izin berkas ketat.
 - Pembatasan sumber hanya berdasarkan alamat IP (`SUBNET`). Rentang klien kampus yang dipakai belum dikonfirmasi resmi; laptop anggota terlihat di `10.33.192.0/20` dan `10.33.64.0/19` ([#23](https://github.com/Fauzan-Putra/Tangguh/issues/23)).
 - HTTP tanpa enkripsi di jalur utama. HTTPS dengan sertifikat self-signed sudah dibuat dan lulus uji lokal, tetapi tidak diaktifkan di VPS karena tenggat.
 - Satu akun VPS bersama (`a2-6`) untuk tiga anggota: tidak ada jejak audit per orang di host. Jejak per orang ada di riwayat Git dan pull request.
@@ -34,9 +38,10 @@ Uji beban di VPS (Bab 6) menunjukkan throughput yang sama dengan satu atau dua b
 
 ## 9.6 Ringkasan Pengembangan Lanjutan
 
-1. **Host kedua** untuk backend dan HAProxy cadangan (Keepalived + IP virtual). Ini langkah dengan dampak terbesar.
-2. **Replikasi PostgreSQL** dan **penyimpanan terdistribusi** untuk konten.
-3. **HTTPS** di jalur utama, dengan sertifikat dari CA internal kampus bila tersedia.
-4. **Monitoring** (Prometheus exporter untuk HAProxy dan PostgreSQL, Grafana, alert).
-5. **Backup terjadwal** yang diuji pemulihannya secara rutin.
-6. Bila skala bertambah: orkestrator (Docker Swarm atau Kubernetes) untuk penjadwalan container lintas host.
+1. **Selesaikan firewall host** (PR #27): swap chain A/B tanpa rename, pemeriksaan SSH *fail-closed*, rollback UFW, test otomatis, lalu IG-4 ulang dengan AC-6.2.x.
+2. **Host kedua** untuk backend dan HAProxy cadangan (Keepalived + IP virtual). Ini langkah dengan dampak terbesar.
+3. **Replikasi PostgreSQL** dan **penyimpanan terdistribusi** untuk konten.
+4. **HTTPS** di jalur utama, dengan sertifikat dari CA internal kampus bila tersedia.
+5. **Monitoring** (Prometheus exporter untuk HAProxy dan PostgreSQL, Grafana, alert).
+6. **Backup terjadwal** yang diuji pemulihannya secara rutin.
+7. Bila skala bertambah: orkestrator (Docker Swarm atau Kubernetes) untuk penjadwalan container lintas host.

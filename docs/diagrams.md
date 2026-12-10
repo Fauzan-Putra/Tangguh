@@ -4,6 +4,8 @@ Pemilik: Role A (F-7.4). Diagram ini dipakai di laporan dan slide. Nilai alamat 
 
 ## 1. Topologi
 
+> Status 10 Des 2026: node `UFW + DOCKER-USER` adalah rancangan; firewall host belum dipasang di VPS (PR #27, laporan Bab 9.4). Komponen lain berjalan seperti diagram.
+
 ```mermaid
 flowchart TB
     subgraph LAN["Jaringan kampus SUBNET 10.33.192.0/20 + 10.33.109.0/24"]

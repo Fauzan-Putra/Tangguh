@@ -1,0 +1,95 @@
+# Tangguh service inventory
+# Generated: 2026-12-10T12:49:21+00:00  Host: a2-6  Kernel: 6.8.0-155-generic
+# OS: Ubuntu 24.04.5 LTS
+# Repo: dddb2d3 docs(report): add chapters 1, 6 and 9 and update chapter 3 with vps results (#30)
+
+## Containers
+NAME       STATUS    IMAGE                                    RESTART          PORTS
+dns        running   internetsystemsconsortium/bind9:9.20     unless-stopped   10.33.109.83:53->53/tcp,10.33.109.83:53->53/udp
+haproxy    running   haproxy:3.2.28-trixie                    unless-stopped   10.33.109.83:80->80/tcp,10.33.109.83:8404->8404/tcp
+backend1   running   tangguh-web:0.1.0                        unless-stopped   127.0.0.1:8081->80/tcp
+backend2   running   tangguh-web:0.1.0                        unless-stopped   127.0.0.1:8082->80/tcp
+db         running   postgres:17.12-trixie                    unless-stopped   none
+
+## Image digests
+dns        internetsystemsconsortium/bind9@sha256:978201d91548ec63c3b1c1befd5e6a3c9fa127f79f9058fd82d8e3493fe90ce1
+haproxy    haproxy@sha256:1333a4043a1ede2a5573958dc4cd640248c14f67d046b4db25b7d089ab0dc30f
+backend1   tangguh-web@sha256:fbf6e0419094116ba37d587d77af170e113494083dcbf2306f992de4188dba8c
+backend2   tangguh-web@sha256:fbf6e0419094116ba37d587d77af170e113494083dcbf2306f992de4188dba8c
+db         postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+
+## Docker networks and volumes
+tangguh_front 172.30.10.0/24 internal=false
+tangguh_data 172.30.20.0/24 internal=true
+pgdata driver=local type=local
+web_content driver=local type=nfs
+
+## Native services
+SERVICE                ACTIVE     ENABLED
+docker                 active     enabled
+nfs-server             active     enabled
+tangguh-docker-user    inactive   not-found
+ufw                    active     enabled
+
+## Packages
+docker-ce              5:29.10.1-1~ubuntu.24.04~noble
+docker-compose-plugin  5.8.1-1~ubuntu.24.04~noble
+nfs-kernel-server      1:2.6.4-3ubuntu5.1
+nfs-common             1:2.6.4-3ubuntu5.1
+ufw                    0.36.2-6
+docker engine          29.10.1
+docker compose         5.8.1
+
+## NFS export
+/srv/web 10.33.109.83(ro,sync,no_subtree_check,root_squash)
+
+## Listening sockets (host)
+tcp 0.0.0.0:111
+tcp 0.0.0.0:2049
+tcp 0.0.0.0:22
+tcp 0.0.0.0:33515
+tcp 0.0.0.0:42549
+tcp 0.0.0.0:45217
+tcp 0.0.0.0:45785
+tcp 0.0.0.0:46725
+tcp 0.0.0.0:47535
+tcp 100.98.61.116%tailscale0:48071
+tcp 10.33.109.83:53
+tcp 10.33.109.83:80
+tcp 10.33.109.83:8404
+tcp [::]:111
+tcp 127.0.0.1:8081
+tcp 127.0.0.1:8082
+tcp 127.0.0.53%lo:53
+tcp 127.0.0.54:53
+tcp [::]:2049
+tcp [::]:22
+tcp [::]:40723
+tcp [::]:44869
+tcp [::]:45393
+tcp [::]:54201
+tcp [::]:59845
+tcp [::]:60989
+tcp [fd7a:115c:a1e0::bd30:3d75]%tailscale0:61839
+udp 0.0.0.0:111
+udp 0.0.0.0:38557
+udp 0.0.0.0:41641
+udp 0.0.0.0:42200
+udp 0.0.0.0:55171
+udp 0.0.0.0:55273
+udp 0.0.0.0:59474
+udp 10.33.109.83:53
+udp [::]:111
+udp 127.0.0.1:739
+udp 127.0.0.53%lo:53
+udp 127.0.0.54:53
+udp [::]:39887
+udp [::]:41641
+udp [::]:44816
+udp [::]:46356
+udp [::]:49593
+udp [::]:57984
+
+## Firewall
+Status: inactive
+DOCKER-USER rules tagged tangguh: 0
