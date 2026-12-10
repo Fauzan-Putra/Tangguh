@@ -10,6 +10,7 @@ PartOf=docker.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/local/sbin/tangguh-docker-user --env /etc/tangguh/site.env
+ExecStop=/usr/local/sbin/tangguh-docker-user --remove
 
 [Install]
 WantedBy=docker.service
