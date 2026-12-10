@@ -6,15 +6,15 @@ ADR adalah dokumen pendek yang mencatat **satu** keputusan arsitektur: konteksny
 
 | No | Judul | Status | Pemilik |
 |---|---|---|---|
-| [0001](0001-single-host-docker-compose.md) | Satu host dengan Docker Compose | Proposed | Role A |
-| [0002](0002-nfs-native-docker-volume.md) | NFS native di host, dikonsumsi lewat Docker volume | Proposed | Role B |
-| [0003](0003-internal-domain.md) | Domain internal `.internal` | Proposed | Role A |
-| [0004](0004-network-segmentation-firewall.md) | Segmentasi jaringan dan firewall berlapis | Proposed | Role B |
-| [0005](0005-secrets-handling.md) | Pengelolaan rahasia | Proposed | Role B |
-| [0006](0006-health-check-scope.md) | Cakupan health check `/health` | Proposed | Role A |
-| [0007](0007-parallel-work-stubs-dev-mode.md) | Kerja paralel: stub dan mode pengembangan | Proposed | Role A |
+| [0001](0001-single-host-docker-compose.md) | Satu host dengan Docker Compose | Accepted | Role A |
+| [0002](0002-nfs-native-docker-volume.md) | NFS native di host, dikonsumsi lewat Docker volume | Accepted | Role B |
+| [0003](0003-internal-domain.md) | Domain internal `.internal` | Accepted | Role A |
+| [0004](0004-network-segmentation-firewall.md) | Segmentasi jaringan dan firewall berlapis | Accepted | Role B |
+| [0005](0005-secrets-handling.md) | Pengelolaan rahasia | Accepted | Role B |
+| [0006](0006-health-check-scope.md) | Cakupan health check `/health` | Accepted | Role A |
+| [0007](0007-parallel-work-stubs-dev-mode.md) | Kerja paralel: stub dan mode pengembangan | Accepted | Role A |
 
-Semua ADR berstatus **Proposed** sampai PRD dan Service Contract di-freeze (tag `prd-v1.0` dan `contracts-v1.0`, M0). Saat freeze, Role A mengubah statusnya menjadi **Accepted** dalam PR yang sama.
+Semua ADR berstatus **Proposed** sampai PRD dan Service Contract di-freeze (tag `prd-v1.0` dan `contracts-v1.0`, M0). Saat freeze, Role A mengubah statusnya menjadi **Accepted** dalam PR yang sama. ADR-0001 sampai ADR-0007 menjadi **Accepted** pada freeze 9 Desember 2026.
 
 ## Kapan Menulis ADR
 
