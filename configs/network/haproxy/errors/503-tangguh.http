@@ -1,5 +1,6 @@
 HTTP/1.1 503 Service Unavailable
 Cache-Control: no-cache
+Retry-After: 10
 Connection: close
 Content-Type: text/html; charset=utf-8
 
@@ -7,10 +8,31 @@ Content-Type: text/html; charset=utf-8
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Tangguh - Layanan sedang dalam pemeliharaan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Tangguh · Layanan sedang dalam pemeliharaan</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{background:#edf2f1}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1.5rem;font:1rem/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif;color:#1b1c1e;-webkit-font-smoothing:antialiased}
+main{max-width:34rem;width:100%;background:#fff;border:1px solid #d3dcda;border-radius:12px;padding:2rem 2rem 1.75rem}
+.brand{display:flex;align-items:center;gap:.6rem;font-weight:650;margin-bottom:1.75rem}
+.code{display:inline-flex;align-items:center;gap:.45rem;font-size:.8125rem;font-weight:600;color:#a3241b;background:#fcedeb;border-radius:999px;padding:.15rem .65rem}
+.code::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+h1{margin:.9rem 0 .5rem;font-size:1.6rem;line-height:1.2;letter-spacing:-.02em}
+p{margin:0 0 .75rem;color:#4f5156}
+a{color:#0d5c52;text-underline-offset:.2em}
+.foot{margin-top:1.5rem;padding-top:1rem;border-top:1px solid #e3e9e7;font-size:.875rem;color:#66686d}
+</style>
 </head>
-<body style="font-family: sans-serif; max-width: 40em; margin: 4em auto; text-align: center;">
+<body>
+<main>
+<div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="7" fill="#0d5c52"/><path d="M7 8.5h12M13 8.5v10M8.5 18.5h3M14.5 18.5h3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>Tangguh</div>
+<span class="code">HTTP 503</span>
 <h1>Layanan sedang dalam pemeliharaan</h1>
-<p>Semua server web sedang tidak tersedia. Silakan coba lagi beberapa saat lagi.</p>
+<p>Kedua server web sedang tidak bisa dijangkau, jadi HAProxy belum bisa meneruskan permintaan Anda.</p>
+<p>Halaman akan pulih sendiri begitu salah satu server kembali sehat. <a href="/">Muat ulang</a> dalam beberapa detik.</p>
+<div class="foot">Halaman ini dikirim langsung oleh HAProxy.</div>
+</main>
 </body>
 </html>
