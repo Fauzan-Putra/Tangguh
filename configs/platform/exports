@@ -1,0 +1,4 @@
+# /etc/exports for Tangguh (Service Contract A.3, WB-B2). Installed by Role B:
+#   sudo install -m 0644 -o root -g root configs/platform/exports /etc/exports && sudo exportfs -ra
+# Only the Docker host itself (SRV_IP) may mount. Change together with A.1 (SRV_IP).
+/srv/web 10.33.109.83(ro,sync,no_subtree_check,root_squash)

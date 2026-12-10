@@ -30,6 +30,17 @@ Aturan:
 - Waktu, jenis uji, role yang menjalankan
 ```
 
+## 2026-12-10 (Kamis)
+
+**Selesai**
+- [Role A, membantu Role B karena tenggat] WB-B2/WB-B3 sebagai kode: `configs/platform/exports`, drop-in `docker.service.d/10-tangguh-nfs.conf`, dan runbook [nfs.md](runbooks/nfs.md) (pasang, verifikasi, uji volume `web_content_test`, rollback).
+
+**Berikutnya**
+- [Role B/A] Pasang di VPS sesuai runbook, catat AC-3.1.1, AC-3.1.3, AC-3.2.1 (volume uji), AC-6.4.3.
+- [Role C] UG-C, lalu IG-2 (salin `app/` ke `/srv/web`, lepas `compose.bind.yaml`).
+
+---
+
 ## 2026-12-09 (Rabu)
 
 **Selesai**
