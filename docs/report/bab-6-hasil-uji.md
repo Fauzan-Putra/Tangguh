@@ -20,7 +20,7 @@ Karena klien uji adalah host itu sendiri, angka latensi tidak mencakup jaringan 
 | Gate | Isi | Tanggal | Hasil |
 |---|---|---|---|
 | WB-B1 | Bootstrap host: Docker, NFS, jaringan, volume, rahasia, arsip image | 9 Des | Lulus (AC-6.1.1–6.1.3) |
-| UG-A | DNS + HAProxy dengan stub backend | 9 Des | 35 PASS, 0 FAIL |
+| UG-A | DNS + HAProxy dengan stub backend | 9 Des | 35 PASS, 0 FAIL, 3 SKIP (propagasi dan buku tamu tidak berlaku untuk stub; AC-1.3.1 harus dari klien lab) |
 | UG-B (NFS) | Export `/srv/web`, volume uji read-only | 10 Des | Lulus |
 | UG-C + IG-2 | `db` + backend `-dev` membaca konten dari NFS | 10 Des | Lulus |
 | IG-3 | Stub dihentikan, backend asli di belakang HAProxy | 10 Des | Smoke test 11/11 |
@@ -47,7 +47,7 @@ IG-1 (DNS) tercakup di UG-A: Bind9 sudah melayani `tangguh.internal` di `SRV_IP`
 | Area | AC | Hasil |
 |---|---|---|
 | DNS | AC-1.1.1–1.1.4, 1.2.1, 1.3.2 | Record A, reverse, NXDOMAIN, `named-checkconf` bersih; rekursi dari luar `SUBNET` → `REFUSED`. AC-1.3.1 (rekursi dari klien lab) **menunggu** laptop di `SUBNET`; rekursi dan forwarder dari host VPS → `NOERROR` |
-| Load balancer | AC-2.1.1–2.1.3, 2.2.1, 2.2.2, 2.2.4, 2.3.1 | Distribusi 50/50, `X-Forwarded-For` tercatat, failover 100%, backend yang dibuat ulang dengan IP baru dikenali dalam 1,5 s tanpa restart HAProxy, statistik 401 tanpa kredensial |
+| Load balancer | AC-2.1.1–2.1.3, 2.2.1, 2.2.2, 2.2.4, 2.3.1 | Distribusi 50/50; `X-Forwarded-For` tercatat dengan klien **host VPS** (`xff=10.33.109.83`), sedangkan uji dengan IP laptop sebagai klien **menunggu** laptop di `SUBNET`; failover 100%, backend yang dibuat ulang dengan IP baru dikenali dalam 1,5 s tanpa restart HAProxy, statistik 401 tanpa kredensial |
 | NFS | AC-3.1.1, 3.1.3, 3.2.1, 3.2.2 | Export hanya ke `SRV_IP` `ro,root_squash`; tulis dari backend → `Read-only file system`; volume `web_content` bertipe NFS `ro,hard,actimeo=1`. AC-3.1.2 (mount dari laptop) **menunggu** |
 | Database | AC-4.1.3, 4.2.1 | Data tetap ada setelah `docker rm -f db`; `db` tanpa port publik |
 | Aplikasi | AC-5.1.1, 5.1.5, 5.2.1, 5.2.5 | `/health` 200 + `X-Backend`; buku tamu `303` lalu tampil; saat `db` mati halaman tetap 200 dengan pesan "Buku tamu sedang tidak tersedia" |
