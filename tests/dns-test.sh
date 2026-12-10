@@ -6,7 +6,7 @@
 #   AC-1.3.2 (REFUSED) is checked from a container on the default Docker bridge when docker is
 #   available; that source is outside SUBNET. If the published SRV_IP is not reachable from a
 #   container (e.g. a loopback SRV_IP on a laptop), the query is sent from this host instead,
-#   which only proves the point when this host is outside SUBNET.
+#   which only proves the point when this host is outside SUBNET; inside SUBNET it is skipped.
 set -uo pipefail
 
 # shellcheck source=tests/lib/common.sh
@@ -94,6 +94,14 @@ if command -v docker >/dev/null 2>&1 && docker inspect dns >/dev/null 2>&1; then
     st="$(docker run --rm --network bridge --entrypoint dig "${img}" @"${SRV_IP}" +time=2 +tries=1 "${EXTERNAL}" A 2>/dev/null \
         | sed -n 's/.*status: \([A-Z]*\).*/\1/p' | head -n1)"
     src="container di jaringan bridge"
+fi
+host_in_subnet=0
+if [[ -n "${my_ip}" && -n "${SUBNET:-}" ]] && in_any_subnet "${my_ip}" "${SUBNET}"; then host_in_subnet=1; fi
+if [[ -z "${st}" ]] && (( host_in_subnet )); then
+    # A query from this host only proves AC-1.3.2 when the host is outside SUBNET.
+    skip "Rekursi dari luar SUBNET: host ini (${my_ip}) ada di SUBNET; jalankan di VPS (container di bridge) (AC-1.3.2)"
+    summary
+    exit $?
 fi
 if [[ -z "${st}" ]]; then
     st="$(dns_status "${EXTERNAL}" A)"
