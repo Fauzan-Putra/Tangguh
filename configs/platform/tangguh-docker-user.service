@@ -1,0 +1,15 @@
+# Re-applies the Tangguh DOCKER-USER rules after every start of Docker, including reboot and
+# `systemctl restart docker` (AC-6.2.4). Installed to /etc/systemd/system/; see
+# docs/runbooks/firewall.md.
+[Unit]
+Description=Tangguh DOCKER-USER rules (Service Contract A.7)
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/tangguh-docker-user --env /etc/tangguh/site.env
+
+[Install]
+WantedBy=docker.service
