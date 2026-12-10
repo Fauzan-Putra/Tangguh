@@ -98,4 +98,4 @@ Lingkungan: laptop Fedora, 8 core, 15,4 GiB RAM, Docker Engine 29.7.2, Compose 5
 - Uji TLS < 1.2 ditolak bergantung pada klien OpenSSL yang masih mau mencoba versi lama; kebijakan kripto sistem dapat menolaknya lebih dulu.
 - Pembatasan sumber ke `SUBNET` untuk port 53/80/8404 bergantung pada `DOCKER-USER` (Role B); HAProxy dan Bind9 sendiri tidak membatasi query otoritatif.
 - HTTPS (F-2.7) dan bobot 3:1 (F-2.6) lulus di uji lokal tetapi tidak diaktifkan di VPS karena tenggat.
-- AC-1.3.1 (rekursi dari klien lab) dan `X-Forwarded-For` berisi IP laptop belum dibuktikan dari klien di `SUBNET`; di VPS keduanya diuji dari host.
+- AC-1.3.1 dan `X-Forwarded-For` dengan IP laptop dibuktikan dari laptop `10.33.194.219` (10 Des). Skrip `dns-test.sh` belum bisa membuktikan AC-1.3.2 dari klien di dalam `SUBNET` (melaporkan FAIL palsu); AC-1.3.2 dibuktikan dari VPS.

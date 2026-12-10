@@ -42,16 +42,21 @@ Aturan:
 - [Role A, membantu Role B] PR #27 firewall (`DOCKER-USER` + unit systemd + UFW, runbook) dan PR #28 `tools/inventory.sh`, assignee Role B.
 - [Role C] Bab 5 laporan ([bab-role-c.md](report/bab-role-c.md)) diperbarui dengan hasil uji VPS (UG-C, IG-2, IG-3) dari [evidence/ig2-ig3-vps-20261210/](../evidence/ig2-ig3-vps-20261210/summary.txt), dan status di [docs/report/README.md](report/README.md) diperbarui.
 
+- [Role A] IG-4 (inventaris): `tools/inventory.sh` di VPS, lima container `running`/`unless-stopped`, port publik sesuai A.7, export NFS hanya ke `SRV_IP`.
+- [Role A] IG-5: reboot 19.30 WIB, kernel 6.8.0-149 → 6.8.0-155; kelima container start 15 s setelah boot, NFS terbaca, smoke 11/11, failover 100% (DOWN 3,1 s, UP 2,0 s). Bukti di [evidence/ig4-ig5-vps-20261210/](../evidence/ig4-ig5-vps-20261210/summary.txt).
+
+- [Role A] Uji klien lab dari laptop `10.33.194.219/20`: AC-1.3.1 (rekursi `NOERROR`), AC-2.1.3 (`xff=10.33.194.219` di log kedua backend), AC-3.1.2 (mount NFS `access denied`). Port RPC/NFS diidentifikasi (`ss -tulnp`, `rpcinfo -p`) untuk Role B.
 **Keputusan + alasan**
+- Firewall host (PR #27) tidak dipasang untuk pengumpulan, PR ditahan — security review Role B menemukan sisa risiko untuk VPS bersama (swap chain, SSH preflight, rollback UFW, test otomatis); memperbaikinya butuh ±2 jam, lebih penting menyelesaikan laporan dan video. Dicatat sebagai keterbatasan (Bab 9) dan langkah 7 demo diganti dengan kontrol yang berjalan.
 - IG-2 langsung dengan `compose.yaml` + `compose.dev.yaml` (bind mount M1 dilewati) — NFS sudah siap, jadi UG-C dan IG-2 sekali jalan menghemat waktu tanpa mengurangi cakupan uji.
-- Tenggat 23.59 adalah batas pengumpulan (bukan presentasi live) — gladi demo diganti video demo; firewall dan reboot diberi batas waktu dan dicatat sebagai keterbatasan bila gagal.
+- Tenggat 23.59 adalah batas pengumpulan (bukan presentasi live), dan dosen tidak meminta video demo — waktu dipakai untuk menyelesaikan proyek dan laporan; firewall dan reboot diberi batas waktu.
 - UFW mengizinkan SSH (`22/tcp`) di `tailscale0` saja — supaya anggota yang laptopnya di luar `SUBNET` (#23) tidak terkunci, tanpa membuka layanan native lain ke tailnet (revisi atas review Role B di PR #27).
 
 **Blocker**
-- Review PR #27 (revisi), #29, #30 — Role B. PR #25, #26, #28 sudah di-merge.
+- PR #27 firewall ditahan sampai temuan review selesai — Role A/B, setelah pengumpulan.
 
 **Berikutnya**
-- [Semua, 18.00] IG-4 (firewall + inventaris), IG-5 (reboot), laporan, video demo, pengumpulan.
+- [Semua] Bab 4 (Role B), bab 5 dengan angka VPS (Role C), kompilasi laporan, pengumpulan sebelum 23.59.
 
 ---
 

@@ -1,0 +1,9 @@
+Tangguh failover test 2026-12-10T12:32:46+00:00 target=backend1 www=10.33.109.83
+t=20.1 docker stop backend1
+backend1 marked DOWN after 3.1 s
+t=40.1 docker start backend1
+backend1 marked UP after 2.0 s
+requests=242 http200=242 (100.00%)
+PASS Failover: 100.00% HTTP 200 dari 242 request (AC-2.2.1, T-1)
+PASS Failover: backend1 ditandai DOWN dalam 3.1 s (AC-2.2.1, AC-2.3.2, NFR-1.1)
+PASS Recovery: backend1 UP kembali dalam 2.0 s (AC-2.2.2)

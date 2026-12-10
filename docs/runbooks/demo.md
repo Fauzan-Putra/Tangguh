@@ -31,7 +31,7 @@ docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
 | 4 | 4:00–5:00 | C | Data konsisten | Browser: kirim entri buku tamu; T1: `curl -s 127.0.0.1:8081/ \| grep <nama>` dan `:8082` | Entri sama di kedua backend |
 | 5 | 5:00–7:00 | A, C | Failover | T2: `while true; do curl -s -o /dev/null -w '%{http_code} ' http://www.tangguh.internal/; sleep 0.2; done`; T1: `docker stop backend1`, tunggu DOWN di statistik, lalu `docker start backend1` | Loop tetap `200`; statistik: backend1 DOWN (±6 s) lalu UP (±2 s) |
 | 6 | 7:00–8:00 | C | Ketahanan data | T1: `docker rm -f db` lalu perintah Compose Role C untuk membuat ulang `db`; muat ulang browser | Entri buku tamu tetap ada |
-| 7 | 8:00–9:00 | B | Keamanan | T2: `curl -m 3 http://10.33.109.83:8081/`, `nc -zv -w 3 10.33.109.83 5432`, `nc -zv -w 3 10.33.109.83 2049`; T1: `sudo ufw status`, `docker ps --format '{{.Names}}: {{.Ports}}'` | Akses langsung ditolak/timeout; hanya 53, 80, 8404 yang dipublikasikan |
+| 7 | 8:00–9:00 | B | Keamanan (kontrol yang berjalan) | T1: `docker ps --format '{{.Names}}: {{.Ports}}'`; `docker network inspect -f '{{.Name}} internal={{.Internal}}' tangguh_data`; `curl -m 3 http://10.33.109.83:8081/`; `curl -m 3 http://10.33.109.83:5432/` | Hanya 53, 80, 8404 di `SRV_IP` dan 8081/8082 di `127.0.0.1`; `db` tanpa port publik; `tangguh_data` internal; 8081 dan 5432 lewat IP VPS ditolak. Firewall host (UFW + `DOCKER-USER`) belum dipasang (PR #27, keterbatasan Bab 9) |
 | 8 | 9:00–10:00 | B | Bukti layanan | T1: `tools/inventory.sh` lalu tampilkan berkas hasilnya | Status, image, restart policy, port tiap layanan |
 
 Pemulihan setelah demo: kembalikan `VERSION` ke isi semula (`sudo tee`), pastikan `backend1` dan `db` `running`, jalankan `tests/smoke-test.sh`.
