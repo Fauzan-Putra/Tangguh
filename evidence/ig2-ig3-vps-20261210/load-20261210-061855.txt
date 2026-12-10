@@ -1,0 +1,93 @@
+Tangguh load test 2026-12-10T06:18:55+00:00: ab -l -n 1000 -c 20 http://www.tangguh.internal/ (address 10.33.109.83)
+Host: a2-6, CPU: 2 core, RAM: 7.8 GiB
+
+--- 2 backend
+This is ApacheBench, Version 2.3 <$Revision: 1903618 $>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 10.33.109.83 (be patient).....done
+
+
+Server Software:        Apache
+Server Hostname:        10.33.109.83
+Server Port:            80
+
+Document Path:          /
+Document Length:        Variable
+
+Concurrency Level:      20
+Time taken for tests:   7.345 seconds
+Complete requests:      1000
+Failed requests:        0
+Total transferred:      4881000 bytes
+HTML transferred:       4625000 bytes
+Requests per second:    136.14 [#/sec] (mean)
+Time per request:       146.909 [ms] (mean)
+Time per request:       7.345 [ms] (mean, across all concurrent requests)
+Transfer rate:          648.92 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.1      0       1
+Processing:    24  146  41.8    146     302
+Waiting:       20  145  41.9    146     302
+Total:         24  146  41.8    146     302
+
+Percentage of the requests served within a certain time (ms)
+  50%    146
+  66%    166
+  75%    178
+  80%    185
+  90%    201
+  95%    212
+  98%    223
+  99%    238
+ 100%    302 (longest request)
+PASS 2 backend: 0 gagal, p95 212 ms < 1000 ms (AC-6.7.1, T-7)
+
+--- 1 backend
+This is ApacheBench, Version 2.3 <$Revision: 1903618 $>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 10.33.109.83 (be patient).....done
+
+
+Server Software:        Apache
+Server Hostname:        10.33.109.83
+Server Port:            80
+
+Document Path:          /
+Document Length:        Variable
+
+Concurrency Level:      20
+Time taken for tests:   7.229 seconds
+Complete requests:      1000
+Failed requests:        0
+Total transferred:      4881000 bytes
+HTML transferred:       4625000 bytes
+Requests per second:    138.33 [#/sec] (mean)
+Time per request:       144.583 [ms] (mean)
+Time per request:       7.229 [ms] (mean, across all concurrent requests)
+Transfer rate:          659.36 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.1      0       2
+Processing:    17  143  37.7    143     252
+Waiting:       15  143  37.7    143     252
+Total:         17  144  37.7    143     252
+
+Percentage of the requests served within a certain time (ms)
+  50%    143
+  66%    158
+  75%    168
+  80%    176
+  90%    193
+  95%    207
+  98%    221
+  99%    230
+ 100%    252 (longest request)
+
+Perbandingan: 2 backend p95=212 ms rps=136.14 | 1 backend p95=207 ms rps=138.33

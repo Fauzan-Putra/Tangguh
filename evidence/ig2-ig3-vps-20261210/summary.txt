@@ -1,0 +1,140 @@
+# UG-B (NFS), UG-C, IG-2, IG-3 di VPS kampus, 2026-12-10 12:39-13:19 WIB (05:39-06:19 UTC)
+# Host a2-6 (10.33.109.83), Docker 29.10.1. Uji dari host VPS (laptop di luar SUBNET, #23).
+# Repo: ~/tangguh-a di branch PR #25 (NFS) lalu PR #26 (recreate-test); ~/tangguh-c di main 9be8cd6.
+# Images: postgres:17.12-trixie, tangguh-web:0.1.0 (build dari php:8.3.37-apache-trixie), haproxy 3.2.28, bind9 9.20.
+
+### UG-B: NFS export dan volume uji (PR #25)
+$ sudo exportfs -v
+/srv/web        10.33.109.83(sync,wdelay,hide,no_subtree_check,sec=sys,ro,secure,root_squash,no_all_squash)
+$ stat -c '%a %u:%g %n' /srv/web /srv/web/*
+755 33:33 /srv/web
+644 33:33 /srv/web/health
+644 33:33 /srv/web/index.php
+644 33:33 /srv/web/VERSION
+$ systemctl show docker -p After | grep -o nfs-server.service
+nfs-server.service
+$ docker exec nfs-test cat /data/health; docker exec nfs-test touch /data/x     # volume web_content_test
+OK
+touch: cannot touch '/data/x': Read-only file system
+propagasi /srv/web -> container: terlihat setelah 0.1 s
+=> AC-3.1.1, AC-3.1.3, AC-3.2.1 (volume uji), AC-6.4.3: lulus. Volume/container uji dihapus.
+
+### UG-C + IG-2: stack tangguh-data-web, compose.yaml + compose.dev.yaml (backend -dev, volume NFS)
+$ docker compose ... ps
+backend1-dev   tangguh-web:0.1.0       Up   127.0.0.1:8081->80/tcp
+backend2-dev   tangguh-web:0.1.0       Up   127.0.0.1:8082->80/tcp
+db             postgres:17.12-trixie   Up   5432/tcp
+$ for p in 8081 8082; do curl -s -D - -o /dev/null http://127.0.0.1:$p/health | grep -iE '^HTTP|x-backend'; done
+HTTP/1.1 200 OK
+X-Backend: backend-1
+HTTP/1.1 200 OK
+X-Backend: backend-2
+$ docker volume inspect -f '{{.Options}}' web_content
+map[device::/srv/web o:addr=10.33.109.83,nfsvers=4,ro,hard,actimeo=1 type:nfs]
+=> AC-3.2.2, AC-5.1.1, AC-5.1.5: lulus
+
+Buku tamu (POST ke backend1-dev, baca dari backend2-dev):
+$ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' --data-urlencode name=uji-ig2 --data-urlencode message=halo-dari-ig2 http://127.0.0.1:8081/
+303 http://127.0.0.1:8081/
+$ curl -s http://127.0.0.1:8082/ | grep -c 'halo-dari-ig2'
+1
+=> AC-5.2.1, AC-5.2.4: lulus
+
+Read-only dan propagasi lewat backend asli:
+$ docker exec backend1-dev touch /var/www/lab/x
+touch: cannot touch '/var/www/lab/x': Read-only file system
+$ (token baru di /srv/web/.probe, sleep 3, curl 8081 dan 8082)
+v1796882440
+v1796882440
+=> AC-3.1.3, AC-3.2.1: lulus
+
+Ketahanan data (AC-4.1.3):
+$ docker rm -f db; docker compose ... up -d db; sleep 8; curl -s http://127.0.0.1:8081/ | grep -c 'halo-dari-ig2'
+1
+Graceful degradation (AC-5.2.5) dengan db dihentikan:
+$ curl GET / -> 200; grep 'Buku tamu sedang tidak tersedia' -> 1; curl /health -> 200
+db tanpa port publik (AC-4.2.1):
+$ docker port db; ss -ltn | grep -c ':5432'
+0
+=> AC-4.1.3, AC-4.2.1, AC-5.2.5: lulus
+
+### IG-3: stub dihentikan, compose.yaml saja (backend1/backend2 di tangguh_front)
+$ docker compose -p tangguh-stubs ... down          # backend1, backend2 stub Removed
+$ docker compose ... -f compose/data-web/compose.yaml up -d
+ Container backend1 Started, backend2 Started (db Running)
+
+$ tests/smoke-test.sh --mode integrated     # run 1, ~10 s setelah backend dibuat
+     backend-1=52 backend-2=48 lainnya=0
+FAIL Distribusi: X-Backend tidak bergantian (AC-2.1.2)
+Ringkasan: 10 PASS, 1 FAIL, 0 SKIP
+# Catatan: dijalankan sebelum backend2 UP di HAProxy (rise 2). Diulang setelah stabil:
+
+$ sudo -v; tests/smoke-test.sh --mode integrated     # run 2
+== Tangguh smoke test (mode=integrated, DNS=10.33.109.83, SRV_IP=10.33.109.83)
+PASS DNS: semua A record = 10.33.109.83 (AC-1.1.1, AC-1.1.2)
+PASS DNS: nama tidak ada -> NXDOMAIN (AC-1.1.3)
+PASS Health: GET /health lewat www -> 200 OK
+     backend-1=50 backend-2=50 lainnya=0
+PASS Distribusi: 100 request, tiap backend 45-55 (AC-2.1.1, T-2)
+PASS Distribusi: X-Backend bergantian (AC-2.1.2)
+     log: 172.30.10.4 - - [10/Dec/2026:06:08:44 +0000] "GET /?xff=smoke1796882921137693 HTTP/1.1" 200 4502 "-" "curl/8.5.0" xff="10.33.109.83"
+PASS XFF: IP klien (10.33.109.83) tercatat, bukan hanya IP HAProxy (AC-2.1.3)
+PASS Statistik: tanpa kredensial -> 401 (AC-2.3.1)
+PASS Statistik: dengan kredensial, backend1 dan backend2 UP (AC-2.3.1)
+PASS Propagasi: file baru terlihat di kedua backend dalam 0.0 s (AC-3.2.1, T-3)
+PASS Buku tamu: POST / -> 303 (AC-5.2.1)
+PASS Buku tamu: entri tampil di backend1 dan backend2 (AC-5.2.1, T-4)
+Ringkasan: 11 PASS, 0 FAIL, 0 SKIP
+
+$ for i in $(seq 12); do curl ... | grep -i x-backend; done
+backend-1, backend-2, backend-1, backend-2, ... (12 request bergantian)
+
+### IG-3/IG-5: failover backend asli  (lengkap: failover-20261210-060909.txt)
+$ tests/failover-test.sh --yes
+t=20.1 docker stop backend1
+backend1 marked DOWN after 3.9 s
+t=40.0 docker start backend1
+backend1 marked UP after 1.6 s
+requests=241 http200=241 (100.00%)
+PASS Failover: 100.00% HTTP 200 dari 241 request (AC-2.2.1, T-1)
+PASS Failover: backend1 ditandai DOWN dalam 3.9 s (AC-2.2.1, AC-2.3.2, NFR-1.1)
+PASS Recovery: backend1 UP kembali dalam 1.6 s (AC-2.2.2)
+
+### Recreate backend asli (AC-2.2.4)
+# Run pertama dengan skrip lama gagal palsu (alamat dua jaringan digabung, placeholder di
+# tangguh_data); diperbaiki di PR #26:
+FAIL HAProxy belum mengenali backend1 di 172.30.20.5 172.30.10.3 dalam 10 s (15.2 s, AC-2.2.4)
+# Dengan PR #26:
+$ tests/recreate-test.sh --yes --force-new-ip -- docker compose ... up -d --force-recreate --no-deps backend1
+== recreate backend1 (old ip 172.30.10.3)
+     new ip 172.30.10.5
+PASS Container backend1 dibuat ulang (ID baru)
+PASS HAProxy mengenali backend1 di 172.30.10.5 dan UP dalam 1.5 s (AC-2.2.4)
+PASS HAProxy tidak di-restart
+
+### Distribusi dan beban  (lengkap: load-20261210-061855.txt)
+$ tests/distribution-test.sh
+     backend-1=50 (50%) backend-2=50 (50%) dari 100
+PASS Distribusi 1:1: tiap backend 45-55% (AC-2.1.1, NFR-1.2)
+$ tests/load-test.sh --compare --yes
+Host: a2-6, CPU: 2 core, RAM: 7.8 GiB
+     2 backend: failed=0 non-2xx=0 p95=212 ms rps=136.14
+PASS 2 backend: 0 gagal, p95 212 ms < 1000 ms (AC-6.7.1, T-7)
+     1 backend: failed=0 non-2xx=0 p95=207 ms rps=138.33 (informasi untuk laporan)
+
+### Port dan restart policy
+$ docker ps --format '{{.Names}}: {{.Ports}}'
+backend1: 127.0.0.1:8081->80/tcp
+backend2: 127.0.0.1:8082->80/tcp
+db: 5432/tcp
+dns: 443/tcp, 853/tcp, 10.33.109.83:53->53/tcp, 10.33.109.83:53->53/udp, 953/tcp
+haproxy: 10.33.109.83:80->80/tcp, 10.33.109.83:8404->8404/tcp
+# 443/853/953 di dns: EXPOSE bawaan image, tidak dipublikasikan.
+backend1 unless-stopped / backend2 unless-stopped / db unless-stopped / dns unless-stopped / haproxy unless-stopped
+=> AC-6.2.2, AC-6.4.2: lulus
+
+### Kesimpulan
+UG-B (NFS), UG-C, IG-2, IG-3 lulus. Belum: firewall (IG-4, PR #27/#28), reboot (T-5),
+AC-1.3.1/XFF dari klien lab, AC-3.1.2 (mount dari laptop).
+Throughput 1 vs 2 backend hampir sama (~137 rps): batasnya CPU 2 core dan db bersama, bukan
+jumlah backend; manfaat 2 backend di sistem ini adalah ketersediaan (failover 100%).
